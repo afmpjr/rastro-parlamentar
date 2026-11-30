@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { PartidoLink, UfLink } from "@/components/Rotulos";
-import { GitCompare, X, Plus } from "lucide-react";
+import { GitCompare, X, Plus, Search } from "lucide-react";
 import { parlamentaresQuery } from "@/lib/parlamentares-query";
 import { compararParlamentares } from "@/lib/alinhamento.functions";
 import { Fontes, Selo } from "@/components/Fontes";
@@ -10,6 +10,8 @@ import { Escolha } from "@/components/Escolha";
 import { Marcar, Segmentos } from "@/components/Controles";
 import { foto } from "@/lib/foto";
 import { rotuloVoto } from "@/lib/votos-label";
+import { FiltrosAtivos, type Chip } from "@/components/FiltrosAtivos";
+import { comAusencia, contemTermos, duplaDivergiu, naturezaVotacao } from "@/lib/filtros-votacao";
 
 type S = { casa: string; ano: number; ids: string };
 const ANO = new Date().getFullYear();
@@ -50,6 +52,11 @@ function Comparar() {
   const [modo, setModo] = useState<"todas" | "diverge" | "igual">("diverge");
   const [dif, setDif] = useState(false);
   const [filtro, setFiltro] = useState<{ id: string; tipo: "votou" | "Sim" | "Não" | "outros" } | null>(null);
+  const [busca, setBusca] = useState("");
+  const [natureza, setNatureza] = useState<"todas" | "merito" | "procedimento">("todas");
+  const [ausencia, setAusencia] = useState(false);
+  const [dupla, setDupla] = useState<readonly [string, string] | null>(null);
+  const irParaTabela = () => requestAnimationFrame(() => document.getElementById("votacoes")?.scrollIntoView({ behavior: "smooth" }));
   const setIds = (n: string[]) => nav({ search: { ...s, ids: n.join(",") } });
   const r = useQuery({ queryKey: ["comparar", s.casa, s.ano, ids.join(",")], queryFn: () => compararParlamentares({ data: { casa: s.casa, ano: s.ano, ids } }), enabled: ids.length >= 1, staleTime: 3600_000 });
   const info = (id: string) => daCasa.find((p) => p.id === id);
@@ -64,7 +71,7 @@ function Comparar() {
   const ROT = { votou: "votou", Sim: "votou Sim", "Não": "votou Não", outros: "registrou outro voto" } as const;
   const contador = (tipo: keyof typeof ROT, f: (p: NonNullable<ReturnType<typeof perfil>>) => string) => (id: string) => {
     const t = val(id, f); if (!perfil(id) || ids.length < 1 || t === "0") return t;
-    return <button className="font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); requestAnimationFrame(() => document.getElementById("votacoes")?.scrollIntoView({ behavior: "smooth" })); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</button>;
+    return <button className="font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); irParaTabela(); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</button>;
   };
   const secoes: { titulo: string; linhas: Linha[]; explica?: string }[] = [
     { titulo: "Perfil", linhas: [
@@ -85,7 +92,21 @@ function Comparar() {
   const duplas = ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b] as const));
   const idx = (id: string) => r.data?.perfis.findIndex((p) => p.id === id) ?? -1;
   const passa = (v: { votos: string[] }) => { if (!filtro) return true; const x = v.votos[idx(filtro.id)] ?? ""; return filtro.tipo === "votou" ? x !== "" : filtro.tipo === "outros" ? x !== "" && x !== "Sim" && x !== "Não" : x === filtro.tipo; };
-  const vots = (r.data?.votacoes ?? []).filter((v) => (modo === "todas" || (modo === "diverge" ? v.diverge : v.igual)) && passa(v));
+  const passaDupla = (v: { votos: string[] }) => !dupla || duplaDivergiu(v.votos, idx(dupla[0]), idx(dupla[1]));
+  const todas = r.data?.votacoes ?? [];
+  const vots = todas.filter((v) => (modo === "todas" || (modo === "diverge" ? v.diverge : v.igual)) && passa(v) && passaDupla(v)
+    && (natureza === "todas" || naturezaVotacao(v.decidia) === natureza) && (!ausencia || comAusencia(v.votos))
+    && contemTermos([v.identificacao, v.ementa, v.decidia, v.descricao], busca));
+  const ROT_MODO = { todas: "", diverge: "Divergiram", igual: "Votaram igual" } as const;
+  const chips: Chip[] = [
+    ...(busca.trim() ? [{ rotulo: `Busca: ${busca.trim()}`, aoRemover: () => setBusca("") }] : []),
+    ...(modo !== "todas" ? [{ rotulo: ROT_MODO[modo], aoRemover: () => setModo("todas") }] : []),
+    ...(natureza !== "todas" ? [{ rotulo: natureza === "merito" ? "Só mérito" : "Urgências e procedimentos", aoRemover: () => setNatureza("todas") }] : []),
+    ...(ausencia ? [{ rotulo: "Com ausência", aoRemover: () => setAusencia(false) }] : []),
+    ...(dupla ? [{ rotulo: `Divergências: ${nome(dupla[0]).split(" ")[0]} × ${nome(dupla[1]).split(" ")[0]}`, aoRemover: () => setDupla(null) }] : []),
+    ...(filtro ? [{ rotulo: `${nome(filtro.id).split(" ")[0]} ${ROT[filtro.tipo]}`, aoRemover: () => setFiltro(null) }] : []),
+  ];
+  const limparTabela = () => { setBusca(""); setModo("todas"); setNatureza("todas"); setAusencia(false); setDupla(null); setFiltro(null); };
   const cols = "grid grid-cols-[8rem_repeat(3,minmax(0,1fr))] gap-x-3 md:grid-cols-[11rem_repeat(3,minmax(0,1fr))]";
   return (
     <div>
@@ -127,10 +148,11 @@ function Comparar() {
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Considera só as votações em que os dois votaram Sim ou Não. 100% quer dizer que, sempre que ambos votaram, escolheram o mesmo lado.</p>
           <ul className="mt-3 space-y-3">
             {duplas.map(([a, b]) => { const p = par(a, b); const pc = p && p.comum ? Math.round((p.iguais / p.comum) * 100) : null; return (
-              <li key={a + b} className="border border-border bg-card p-3">
+              <li key={a + b} className={`border bg-card p-3 ${dupla && dupla[0] === a && dupla[1] === b ? "border-primary ring-1 ring-primary" : "border-border"}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold">{nome(a)} <span className="text-muted-foreground">e</span> {nome(b)}</span><span className="text-2xl font-bold">{carregando ? "…" : pc == null ? "—" : `${pc}%`}</span></div>
                 <div className="mt-2 h-2 w-full bg-muted"><div className="h-2 bg-primary" style={{ width: `${pc ?? 0}%` }} /></div>
                 <p className="mt-1 text-sm text-muted-foreground">{carregando ? "Calculando…" : !p || !p.comum ? "Nenhuma votação em que os dois tenham votado Sim ou Não." : `Votaram igual em ${p.iguais} de ${p.comum} votações em que ambos votaram Sim ou Não; divergiram em ${p.comum - p.iguais}.`}</p>
+                {p && p.comum > p.iguais && r.data && <button type="button" className="mt-2 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => { setDupla([a, b]); setModo("todas"); setFiltro(null); irParaTabela(); }}>Ver as {p.comum - p.iguais} votações em que divergiram ↓</button>}
               </li>); })}
           </ul>
         </section>
@@ -140,17 +162,27 @@ function Comparar() {
       {r.data && ids.length >= 1 && (
         <section id="votacoes" className="mt-10 scroll-mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-1">
-            <h2 className="text-2xl font-bold">Votação a votação ({vots.length})</h2>
+            <h2 className="text-2xl font-bold">Votação a votação</h2>
             <Segmentos rotulo="Mostrar votações" value={modo} onChange={setModo} opcoes={[{ v: "todas", l: "Todas" }, { v: "diverge", l: "Divergiram" }, { v: "igual", l: "Votaram igual" }]} />
           </div>
-          {filtro && <p className="mt-2 flex flex-wrap items-center gap-2 border border-border bg-highlight/40 px-3 py-2 text-sm">Mostrando só as votações em que <b>{nome(filtro.id)}</b> {ROT[filtro.tipo]}. <button className="underline" onClick={() => setFiltro(null)}>Mostrar todas</button></p>}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <label className={`relative flex min-w-[16rem] flex-1 items-center ${busca.trim() ? "ring-1 ring-primary" : ""}`}>
+              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" aria-hidden />
+              <input type="search" className={`${campo} w-full pl-9 ${busca.trim() ? "border-primary" : ""}`} placeholder="Buscar por número (PL 4921), tema ou palavra da ementa" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar votações" />
+            </label>
+            <Segmentos rotulo="Tipo de votação" value={natureza} onChange={setNatureza} opcoes={[{ v: "todas", l: "Todos os tipos" }, { v: "merito", l: "Só mérito" }, { v: "procedimento", l: "Urgências e procedimentos" }]} />
+            <Marcar checked={ausencia} onChange={setAusencia}>Só com ausência</Marcar>
+            <Selo tipo="calculo" explica="'Mérito' é quando se vota o conteúdo do texto (o projeto, um substitutivo, uma emenda ou o parecer). 'Urgências e procedimentos' decidem o rito: pedido de urgência, retirada de pauta, adiamento ou recurso. A classificação usa palavras da descrição oficial de cada votação. 'Com ausência' mostra votações em que algum dos parlamentares comparados não aparece na lista oficial de votos." />
+          </div>
+          <FiltrosAtivos chips={chips} aoLimpar={limparTabela} />
+          <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">Mostrando <b className="text-foreground">{vots.length}</b> de {todas.length} votações{chips.length === 1 && <> · <button type="button" className="font-semibold underline" onClick={limparTabela}>Limpar</button></>}</p>
           <div className="overflow-x-auto">
             <table className="mt-2 w-full text-sm">
               <thead><tr className="text-left"><th className="py-2 pr-3">Data</th><th className="pr-3">Votação</th>{r.data.perfis.map((p) => <th key={p.id} className="pr-3">{p.nome.split(" ")[0]}</th>)}</tr></thead>
               <tbody>
                 {vots.slice(0, 200).map((v) => (
-                  <tr key={v.id} className="border-t border-border align-top">
-                    <td className="py-2 pr-3 whitespace-nowrap">{v.data.split("-").reverse().join("/")}</td>
+                  <tr key={v.id} className={`border-t border-border align-top ${v.diverge ? "bg-highlight/25" : ""}`}>
+                    <td className="py-2 pr-3 whitespace-nowrap">{v.data.split("-").reverse().join("/")}{v.diverge && <span className="mt-1 block w-fit border border-foreground px-1 text-[10px] font-semibold uppercase tracking-wide">Divergência</span>}</td>
                     <td className="py-2 pr-3">
                       {v.idProp ? <Link to="/proposicao/$casa/$id" params={{ casa: s.casa, id: v.idProp }} className="font-bold underline">{v.identificacao || "Ver proposição"}</Link> : <span className="font-bold">{v.identificacao}</span>}
                       {v.ementa && <p className="line-clamp-2">{v.ementa}</p>}
@@ -167,6 +199,7 @@ function Comparar() {
               </tbody>
             </table>
           </div>
+          {vots.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma votação com esses filtros. <button type="button" className="font-semibold underline" onClick={limparTabela}>Limpar filtros</button></p>}
           {vots.length > 200 && <p className="mt-2 text-sm text-muted-foreground">Mostrando as 200 mais recentes.</p>}
         </section>
       )}

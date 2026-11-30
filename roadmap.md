@@ -37,6 +37,7 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 - [ ] Comparação entre dois períodos: total, diferença em reais e percentual, e categorias que mais mudaram.
 - [ ] Página por fornecedor: CNPJ/CPF, total recebido, parlamentares pagantes, categorias e evolução temporal.
 - [ ] Paginação e filtros consistentes na lista de parlamentares e nas demais listas extensas.
+- [x] Buscas e filtros: comparador (busca, mérito × procedimento, ausência, divergência por dupla), Projetos (pautas, chips, paradas), ficha (despesas e votos), Governadores (região, partido, bens, emendas do estado) e compartilhar resultado do teste.
 
 **Critério de saída:** responder "quem gastou mais, com o quê, com quem e como isso mudou" sem esperar consultas parlamentar por parlamentar.
 

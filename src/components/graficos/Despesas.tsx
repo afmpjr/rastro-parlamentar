@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  Building2, CalendarDays, CalendarRange, Car, Fuel, Hotel, Megaphone, Phone, Plane, Receipt, ShieldCheck, Utensils, BookOpen, Briefcase, Calendar, Tags,
+  Building2, CalendarDays, CalendarRange, Car, Fuel, Hotel, Megaphone, Phone, Plane, Receipt, ShieldCheck, Utensils, BookOpen, Briefcase, Calendar, Tags, Search,
 } from "lucide-react";
 import { Selo } from "@/components/Fontes";
+import { FiltrosAtivos } from "@/components/FiltrosAtivos";
+import { contemTermos } from "@/lib/filtros-votacao";
 
 export type Desp = { data: string; ano: number; mes: number; tipo: string; fornecedor: string; cnpjCpf: string; valor: number };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -38,8 +40,11 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
   const [escala, setEscala] = useState<Escala>("mes");
   const [ano, setAno] = useState<number | "todos">(anos[0] ?? "todos");
   const [cat, setCat] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
+  const soDigitos = busca.replace(/\D/g, "");
 
-  const doAno = despesas.filter((d) => (escala === "ano" || ano === "todos" ? true : d.ano === ano));
+  const doAno = despesas.filter((d) => (escala === "ano" || ano === "todos" ? true : d.ano === ano)
+    && (contemTermos([d.fornecedor, d.tipo, d.cnpjCpf], busca) || (soDigitos.length >= 4 && d.cnpjCpf.replace(/\D/g, "").includes(soDigitos))));
   const filtradas = cat ? doAno.filter((d) => d.tipo === cat) : doAno;
   const total = filtradas.reduce((s, d) => s + d.valor, 0);
 
@@ -85,13 +90,17 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             <button type="button" className={btn(ano === "todos")} onClick={() => setAno("todos")}>Todos</button>
           </>)}
         </div>
-        {cat && (
-          <p className="mt-3 inline-flex items-center gap-2 border border-foreground px-3 py-1 text-sm">
-            <Tags className="h-4 w-4" aria-hidden /> Filtrando: {cat}
-            <button type="button" className="link-evidence" onClick={() => setCat(null)}>limpar</button>
-          </p>
-        )}
-        <p className="label-caps mt-4">{filtradas.length} notas · total {brl(total)} <Selo tipo="calculo" explica="Somamos o valor reembolsado de cada nota do arquivo oficial que passa pelos filtros escolhidos nesta tela (ano, mês ou categoria). A fonte publica as notas uma a uma, não o total." /></p>
+        <label className="relative mt-4 flex max-w-xl items-center">
+          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" aria-hidden />
+          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar despesas por fornecedor, CNPJ ou tipo de gasto"
+            placeholder="Buscar fornecedor, CNPJ/CPF ou tipo de gasto" className={`w-full border bg-card py-2 pl-9 pr-3 text-sm ${busca.trim() ? "border-primary ring-1 ring-primary" : "border-input"}`} />
+        </label>
+        <FiltrosAtivos aoLimpar={() => { setCat(null); setBusca(""); }} chips={[
+          ...(busca.trim() ? [{ rotulo: `Busca: ${busca.trim()}`, aoRemover: () => setBusca("") }] : []),
+          ...(cat ? [{ rotulo: `Categoria: ${cat}`, aoRemover: () => setCat(null) }] : []),
+        ]} />
+        {busca.trim() && doAno.length === 0 && <p className="mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground"><Tags className="h-4 w-4" aria-hidden />Nenhuma nota com “{busca.trim()}” no período escolhido.</p>}
+        <p className="label-caps mt-4">{filtradas.length} notas · total {brl(total)} <Selo tipo="calculo" explica="Somamos o valor reembolsado de cada nota do arquivo oficial que passa pelos filtros escolhidos nesta tela (ano, mês, categoria ou busca por fornecedor). A fonte publica as notas uma a uma, não o total." /></p>
         <div className="mt-2 h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={serie} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>

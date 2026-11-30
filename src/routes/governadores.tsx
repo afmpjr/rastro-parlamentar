@@ -5,6 +5,13 @@ import { Landmark, RotateCcw } from "lucide-react";
 import { listarGovernadores } from "@/lib/governadores.functions";
 import { Fontes, Selo } from "@/components/Fontes";
 import { NOMES_UF, brl } from "@/lib/ufs";
+import { Escolha } from "@/components/Escolha";
+import { FiltrosAtivos, type Chip } from "@/components/FiltrosAtivos";
+
+const REGIOES: Record<string, string[]> = {
+  Norte: ["AC", "AM", "AP", "PA", "RO", "RR", "TO"], Nordeste: ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"],
+  "Centro-Oeste": ["DF", "GO", "MS", "MT"], Sudeste: ["ES", "MG", "RJ", "SP"], Sul: ["PR", "RS", "SC"],
+};
 
 const q = queryOptions({ queryKey: ["governadores"], queryFn: () => listarGovernadores(), staleTime: 3600_000 });
 
@@ -25,7 +32,16 @@ export const Route = createFileRoute("/governadores")({
 function Pagina() {
   const { data } = useSuspenseQuery(q);
   const [aba, setAba] = useState<"atuais" | "eleitos">("atuais");
-  const lista = aba === "atuais" ? data.atuais : data.eleitos;
+  const [regiao, setRegiao] = useState("");
+  const [partido, setPartido] = useState("");
+  const todos = aba === "atuais" ? data.atuais : data.eleitos;
+  const partidos = [...new Set(todos.map((g) => g.partido))].sort();
+  const lista = todos.filter((g) => (!regiao || REGIOES[regiao]?.includes(g.uf)) && (!partido || g.partido === partido));
+  const chips: Chip[] = [
+    ...(regiao ? [{ rotulo: `Região: ${regiao}`, aoRemover: () => setRegiao("") }] : []),
+    ...(partido ? [{ rotulo: `Partido: ${partido}`, aoRemover: () => setPartido("") }] : []),
+  ];
+  const limpar = () => { setRegiao(""); setPartido(""); };
   return (
     <div>
       <p className="label-caps">Executivo estadual</p>
@@ -36,11 +52,20 @@ function Pagina() {
       </p>
       <div role="tablist" className="mt-6 inline-flex border border-foreground">
         {([["atuais", `Mandato atual (eleitos em ${data.anoMandato})`], ["eleitos", `Eleitos em ${data.anoEleitos} · posse em jan/${data.anoEleitos + 1}`]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)}
+          <button key={k} role="tab" aria-selected={aba === k} onClick={() => { setAba(k); setPartido(""); }}
             className={`min-h-11 px-4 text-sm font-medium ${aba === k ? "bg-foreground text-background" : "hover:bg-muted"}`}>{l}</button>
         ))}
       </div>
-      {lista.length === 0 ? <p className="mt-6 text-muted-foreground">O TSE ainda não publicou o resultado desta eleição.</p> : (
+      {todos.length > 0 && (<>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Escolha className={`w-48 ${regiao ? "border-primary ring-1 ring-primary" : ""}`} rotulo="Região" value={regiao} onChange={setRegiao} opcoes={[{ v: "", l: "Todas as regiões" }, ...Object.keys(REGIOES).map((r) => ({ v: r, l: r }))]} />
+          <Escolha className={`w-48 ${partido ? "border-primary ring-1 ring-primary" : ""}`} rotulo="Partido" value={partido} onChange={setPartido} opcoes={[{ v: "", l: "Todos os partidos" }, ...partidos.map((p) => ({ v: p, l: p }))]} />
+          <span className="text-sm text-muted-foreground" aria-live="polite"><b className="text-foreground">{lista.length}</b> de {todos.length} estados</span>
+        </div>
+        <FiltrosAtivos chips={chips} aoLimpar={limpar} />
+      </>)}
+      {todos.length > 0 && lista.length === 0 && <p className="mt-6 text-muted-foreground">Nenhum governador com esses filtros. <button type="button" className="font-semibold underline" onClick={limpar}>Limpar filtros</button></p>}
+      {todos.length === 0 ? <p className="mt-6 text-muted-foreground">O TSE ainda não publicou o resultado desta eleição.</p> : lista.length === 0 ? null : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {lista.map((g) => (
             <li key={g.sq}>

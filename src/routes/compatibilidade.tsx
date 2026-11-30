@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { HeartHandshake, ThumbsUp, ThumbsDown, SkipForward, RotateCcw } from "lucide-react";
+import { HeartHandshake, ThumbsUp, ThumbsDown, SkipForward, RotateCcw, Copy, Check, Share2 } from "lucide-react";
+import { naturezaVotacao, oQueSeDecidia, textoResultado } from "@/lib/filtros-votacao";
 import { votacoesDoTeste, calcularCompatibilidade } from "@/lib/alinhamento.functions";
 import { Fontes, Selo } from "@/components/Fontes";
 import { Escolha } from "@/components/Escolha";
@@ -22,6 +23,15 @@ export const Route = createFileRoute("/compatibilidade")({
 const campo = "border border-input bg-card px-3 py-2";
 type Resp = Record<string, "Sim" | "Não" | "pular">;
 
+/** O que significa votar Sim ou Não, a partir da descrição oficial da votação. */
+function explicaPergunta(descricao: string) {
+  const d = oQueSeDecidia(descricao);
+  const n = naturezaVotacao(d);
+  if (n === "procedimento") return `Votação de procedimento — ${d.replace(/^Procedimento: /, "")}. Ela decide o rito, não o conteúdo final. Sim = apoiar esse pedido; Não = rejeitá-lo.`;
+  if (n === "merito") return `Votação sobre o conteúdo — ${d}. Sim = a favor de aprovar; Não = contra.`;
+  return "Sim = a favor do que estava em votação; Não = contra.";
+}
+
 function Teste() {
   const [casa, setCasa] = useState<"camara" | "senado">("camara");
   const [ano, setAno] = useState(ANO);
@@ -37,6 +47,10 @@ function Teste() {
   const validas = itens.filter((v) => resp[v.id] === "Sim" || resp[v.id] === "Não").length;
   const ufs = [...new Set((m.data?.ranking ?? []).map((p) => p.uf))].sort();
   const rank = (m.data?.ranking ?? []).filter((p) => !uf || p.uf === uf);
+  const [copiado, setCopiado] = useState(false);
+  const texto = () => textoResultado({ casa, ano, respondidas: validas, ranking: rank, url: `${window.location.origin}/compatibilidade` });
+  const copiar = async () => { try { await navigator.clipboard.writeText(texto()); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { setCopiado(false); } };
+  const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(texto())}`, "_blank", "noopener,noreferrer");
   return (
     <div>
       <h1 className="flex items-center gap-3 text-4xl font-bold"><HeartHandshake className="h-8 w-8 text-primary" aria-hidden />Teste de compatibilidade</h1>
@@ -57,6 +71,7 @@ function Teste() {
                   <p className="label-caps">{i + 1} · {v.data.split("-").reverse().join("/")}{v.identificacao && ` · ${v.identificacao}`}</p>
                   {v.ementa && <p className="mt-1 font-medium">{v.ementa}</p>}
                   <p className="mt-1 text-sm text-muted-foreground">Em votação: {v.descricao}</p>
+                  <p className="mt-2 border-l-2 border-primary pl-2 text-sm">{explicaPergunta(v.descricao)}</p>
                   {v.idProp && <Link to="/proposicao/$casa/$id" params={{ casa, id: v.idProp }} className="text-sm underline">Ver detalhes do projeto</Link>}
                   <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={`Seu voto na pergunta ${i + 1}`}>
                     {(["Sim", "Não", "pular"] as const).map((o) => {
@@ -93,6 +108,15 @@ function Teste() {
               </li>
             ))}
           </ol>
+          {rank.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 border border-border bg-secondary p-3">
+              <Share2 className="h-4 w-4 text-primary" aria-hidden />
+              <span className="mr-2 text-sm font-semibold">Compartilhar meu resultado{uf && ` (${uf})`}</span>
+              <button type="button" onClick={() => void copiar()} className="inline-flex min-h-9 items-center gap-1 border border-foreground bg-card px-3 py-1 text-sm font-medium">{copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copiado ? "Copiado!" : "Copiar texto"}</button>
+              <button type="button" onClick={whatsapp} className="inline-flex min-h-9 items-center gap-1 bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Enviar pelo WhatsApp</button>
+              <span className="sr-only" aria-live="polite">{copiado ? "Resultado copiado" : ""}</span>
+            </div>
+          )}
           {rank.length > 50 && <p className="mt-2 text-sm text-muted-foreground">Mostrando os 50 mais compatíveis{uf && ` de ${uf}`}. Os menos compatíveis estão no fim da lista completa.</p>}
           {rank.length > 0 && <p className="mt-2 text-sm">Menos compatível{uf && ` em ${uf}`}: {rank[rank.length - 1]!.nome} ({rank[rank.length - 1]!.pct}%)</p>}
         </section>
