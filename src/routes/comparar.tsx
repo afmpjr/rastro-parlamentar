@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ErroCarregamento } from "@/components/ErroCarregamento";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { PartidoLink, UfLink } from "@/components/Rotulos";
@@ -157,7 +158,7 @@ function Comparar() {
           </ul>
         </section>
       )}
-      {r.error && <p role="alert" className="mt-6">Não foi possível comparar agora: {(r.error as Error).message}</p>}
+      {r.error && <ErroCarregamento className="mt-6" titulo="Não foi possível comparar agora" erro={r.error} aoTentar={() => void r.refetch()} />}
 
       {r.data && ids.length >= 1 && (
         <section id="votacoes" className="mt-10 scroll-mt-4">

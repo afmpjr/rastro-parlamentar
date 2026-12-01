@@ -72,12 +72,12 @@ async function senado(ano: number): Promise<Base> {
   return { votacoes, votos, parl, fontes: [url] };
 }
 
-const cache = new Map<string, { t: number; p: Promise<Base> }>();
-export function base(casa: Casa, ano: number) {
+const cache = new Map<string, { t: number; v: Base }>(); // só resultados prontos, nunca leituras em andamento
+export async function base(casa: Casa, ano: number) {
   const k = `${casa}:${ano}`;
   let c = cache.get(k);
-  if (!c || Date.now() - c.t > 3600_000) { c = { t: Date.now(), p: casa === "camara" ? camara(ano) : senado(ano) }; cache.set(k, c); c.p.catch(() => cache.delete(k)); }
-  return c.p;
+  if (!c || Date.now() - c.t > 3600_000) { c = { t: Date.now(), v: await (casa === "camara" ? camara(ano) : senado(ano)) }; cache.set(k, c); }
+  return c.v;
 }
 
 const ementas = new Map<string, string>();

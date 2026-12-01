@@ -43,6 +43,20 @@
       "when": 1795395114876,
       "tag": "0005_resumo_emendas_todos_anos",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796162043026,
+      "tag": "0006_indice_proposicoes_camara",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796162157856,
+      "tag": "0007_proposicoes_paradas_por_situacao",
+      "breakpoints": true
     }
   ]
 }

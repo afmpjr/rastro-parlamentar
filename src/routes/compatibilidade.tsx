@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ErroCarregamento } from "@/components/ErroCarregamento";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -61,7 +62,7 @@ function Teste() {
         <button className="flex items-center gap-1 border border-input px-3 py-2" onClick={() => { salvar({}); m.reset(); }}><RotateCcw className="h-4 w-4" aria-hidden />Recomeçar</button>
       </div>
       {q.isLoading ? <p className="mt-8 text-muted-foreground">Escolhendo votações nos arquivos oficiais… pode levar alguns segundos.</p>
-        : q.error ? <p role="alert" className="mt-8">Não foi possível carregar as votações: {(q.error as Error).message}</p>
+        : q.error ? <ErroCarregamento className="mt-8" titulo="Não foi possível carregar as votações" erro={q.error} aoTentar={() => void q.refetch()} />
         : !itens.length ? <p className="mt-8">Não há votações nominais disputadas suficientes neste ano. Tente outro ano.</p> : (
           <>
             <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">{itens.length} votações escolhidas <Selo tipo="calculo" explica="Escolhemos as votações nominais de plenário mais recentes em que o lado perdedor teve pelo menos 15% dos votos, uma por proposição. Elas mostram onde os parlamentares realmente se dividiram." /></p>
@@ -91,7 +92,7 @@ function Teste() {
             </div>
           </>
         )}
-      {m.error && <p role="alert" className="mt-4">Não foi possível calcular: {(m.error as Error).message}</p>}
+      {m.error && <ErroCarregamento className="mt-4" titulo="Não foi possível calcular o resultado" erro={m.error} aoTentar={() => m.mutate()} />}
       {m.data && (
         <section className="mt-8">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-1">

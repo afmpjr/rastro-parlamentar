@@ -68,16 +68,17 @@ export async function lerZip(url: string, linha: (g: (n: string) => string) => v
 }
 
 const num = (s: string) => Number(s.replace(/\./g, "").replace(",", ".")) || 0;
-const cache = new Map<number, { t: number; p: Promise<Governador[]> }>();
+// Guarda só resultados prontos: uma leitura em andamento pertence à requisição
+// que a iniciou e não pode ser aguardada por outra (o servidor a descarta).
+const cache = new Map<number, { t: number; v: Governador[] }>();
 
 /** Governadores eleitos numa eleição geral, com vice e bens declarados ao TSE. */
-export function governadoresEleitos(ano: number): Promise<Governador[]> {
+export async function governadoresEleitos(ano: number): Promise<Governador[]> {
   const c = cache.get(ano);
-  if (c && Date.now() - c.t < 6 * 3600_000) return c.p;
-  const p = carregar(ano);
-  p.catch(() => cache.delete(ano));
-  cache.set(ano, { t: Date.now(), p });
-  return p;
+  if (c && Date.now() - c.t < 6 * 3600_000) return c.v;
+  const v = await carregar(ano);
+  cache.set(ano, { t: Date.now(), v });
+  return v;
 }
 
 async function carregar(ano: number): Promise<Governador[]> {

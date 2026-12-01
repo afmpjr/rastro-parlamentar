@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Fonte } from "./fontes.functions";
-import { GRUPOS, grupoSituacao } from "./situacao";
+import { GRUPOS, grupoSituacao, paradaHa, corteParada, TIPOS_INDICE } from "./situacao";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -22,7 +22,9 @@ async function cached<T>(k: string, f: () => Promise<T>): Promise<T> {
 }
 
 export type ItemBusca = { casa: "camara" | "senado"; id: string; identificacao: string; ementa: string; data: string; autoria: string; situacao: string; dataSituacao: string };
-export type Busca = { casa: string; q: string; tipo: string; numero: string; ano: string; autor: string; tema: string; tramitando: string; grupo: string; pagina: number };
+export type Busca = { casa: string; q: string; tipo: string; numero: string; ano: string; autor: string; tema: string; tramitando: string; grupo: string; parada: number; pagina: number };
+/** Resumo do filtro "parados", calculado sobre todos os resultados e não só sobre a página. */
+export type InfoParada = { anos: number; total: number; atualizado: string; tipos: string[] | null; autorLimitado: boolean };
 
 export const temasCamara = createServerFn({ method: "GET" }).handler(async () =>
   cached("temas", async () => (await getJson(`${CAMARA}/referencias/proposicoes/codTema`)).dados.map((t: any) => ({ cod: String(t.cod), nome: String(t.nome) })) as { cod: string; nome: string }[]));
@@ -32,10 +34,12 @@ export const buscarProposicoes = createServerFn({ method: "GET" })
     casa: d.casa === "senado" ? "senado" : "camara", q: limpa(d.q), tipo: limpa(d.tipo, 6).toUpperCase(), numero: limpa(d.numero, 6).replace(/\D/g, ""),
     ano: limpa(d.ano, 4).replace(/\D/g, ""), autor: limpa(d.autor, 60), tema: limpa(d.tema, 4).replace(/\D/g, ""), tramitando: d.tramitando === "S" || d.tramitando === "N" ? d.tramitando : "",
     grupo: d.grupo && d.grupo in GRUPOS ? d.grupo : "",
+    parada: Number(d.parada) === 1 || Number(d.parada) === 2 ? Number(d.parada) : 0,
     pagina: Math.max(1, Math.min(200, Math.floor(Number(d.pagina) || 1))),
   }))
   .handler(async ({ data: b }) => {
     const POR = 20;
+    if (b.casa === "camara" && b.parada && (!b.tipo || TIPOS_INDICE.includes(b.tipo))) return paradasCamara(b);
     if (b.casa === "camara") {
       const p = new URLSearchParams({ itens: String(POR), pagina: String(b.pagina), ordem: ["arquivada", "aprovada", "encerrada"].includes(b.grupo) ? "ASC" : "DESC", ordenarPor: "id" });
       if (b.q) p.set("keywords", b.q);
@@ -74,11 +78,11 @@ export const buscarProposicoes = createServerFn({ method: "GET" })
         const porPg = b.grupo ? 50 : POR;
         const temMais = !!r.links?.some((l: any) => l.rel === "next");
         const total = ultima > b.pagina ? (ultima - 1) * porPg + (ultimaPg as number) : (b.pagina - 1) * porPg + r.dados.length;
-        return { itens, total: total as number | null, paginas: Math.max(ultima, b.pagina), temMais, filtradoNaPagina: b.grupo ? examinadas : 0, erro: "", fontes: [fonte("Câmara dos Deputados — Dados Abertos", url)] };
+        return { itens, total: total as number | null, paginas: Math.max(ultima, b.pagina), temMais, filtradoNaPagina: b.grupo ? examinadas : 0, erro: "", parada: null as InfoParada | null, fontes: [fonte("Câmara dos Deputados — Dados Abertos", url)] };
       } catch (e) {
         console.error("Falha ao consultar proposições da Câmara", e);
         const indisponivel = e instanceof Error && /Fonte respondeu (502|503|504)/.test(e.message);
-        return { itens: [] as ItemBusca[], total: null, paginas: 0, temMais: false, filtradoNaPagina: 0, erro: indisponivel ? "A Câmara está temporariamente indisponível. A fonte oficial não respondeu a tempo; tente novamente em instantes." : "Não foi possível consultar a Câmara. Tente novamente ou com menos filtros.", fontes: [fonte("Câmara dos Deputados — Dados Abertos", url)] };
+        return { itens: [] as ItemBusca[], total: null, paginas: 0, temMais: false, filtradoNaPagina: 0, erro: indisponivel ? "A Câmara está temporariamente indisponível. A fonte oficial não respondeu a tempo; tente novamente em instantes." : "Não foi possível consultar a Câmara. Tente novamente ou com menos filtros.", parada: null as InfoParada | null, fontes: [fonte("Câmara dos Deputados — Dados Abertos", url)] };
       }
     }
     const p = new URLSearchParams();
@@ -92,12 +96,78 @@ export const buscarProposicoes = createServerFn({ method: "GET" })
     const url = `${SENADO}/processo?${p}`;
     try {
       const r: any[] = await cached(url, () => getJson(url));
-      const rr = b.grupo ? r.filter((x) => grupoSituacao(x.situacaoAtual ?? "") === b.grupo) : r;
+      const rr = r.filter((x) => (!b.grupo || grupoSituacao(x.situacaoAtual ?? "") === b.grupo)
+        && (!b.parada || paradaHa({ situacao: x.situacaoAtual ?? "", dataSituacao: String(x.dataSituacaoAtual ?? "") }, b.parada)));
       rr.sort((a, c) => String(c.dataApresentacao).localeCompare(String(a.dataApresentacao)));
       const itens: ItemBusca[] = rr.slice((b.pagina - 1) * POR, b.pagina * POR).map((x) => ({ casa: "senado", id: String(x.id), identificacao: x.identificacao, ementa: x.ementa ?? "", data: String(x.dataApresentacao ?? "").slice(0, 10), autoria: x.autoria ?? "", situacao: x.situacaoAtual ?? "", dataSituacao: String(x.dataSituacaoAtual ?? "").slice(0, 10) }));
-      return { itens, total: rr.length as number | null, paginas: Math.ceil(rr.length / POR), filtradoNaPagina: 0, temMais: b.pagina * POR < rr.length, erro: "", fontes: [fonte("Senado Federal — Dados Abertos", url)] };
-    } catch { return { itens: [] as ItemBusca[], total: null, paginas: 0, temMais: false, filtradoNaPagina: 0, erro: "O Senado não respondeu. Tente com mais filtros (ex.: ano).", fontes: [fonte("Senado Federal — Dados Abertos", url)] }; }
+      const parada: InfoParada | null = b.parada ? { anos: b.parada, total: rr.length, atualizado: new Date().toISOString(), tipos: null, autorLimitado: false } : null;
+      return { itens, total: rr.length as number | null, paginas: Math.ceil(rr.length / POR), filtradoNaPagina: 0, temMais: b.pagina * POR < rr.length, erro: "", parada, fontes: [fonte("Senado Federal — Dados Abertos", url)] };
+    } catch { return { itens: [] as ItemBusca[], total: null, paginas: 0, temMais: false, filtradoNaPagina: 0, erro: "O Senado não respondeu. Tente com mais filtros (ex.: ano).", parada: null as InfoParada | null, fontes: [fonte("Senado Federal — Dados Abertos", url)] }; }
   });
+
+type Validada = Busca;
+const statusAoVivo = (id: string) => cached(`st:${id}`, async () => {
+  try { const d = (await getJson(`${CAMARA}/proposicoes/${id}`)).dados; const st = d.statusProposicao ?? {}; return { situacao: String(st.descricaoSituacao ?? ""), dataSituacao: String(st.dataHora ?? "").slice(0, 10) }; }
+  catch { return null; }
+});
+
+/**
+ * Projetos parados na Câmara, contados sobre TODOS os resultados: a API não filtra
+ * por situação nem por data da última mudança, então a contagem usa o índice diário
+ * dos arquivos oficiais. A situação de cada item exibido é conferida ao vivo.
+ */
+async function paradasCamara(b: Validada) {
+  const POR = 20;
+  const urlArq = "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/";
+  const fontes: Fonte[] = [];
+  try {
+    // Autoria não está no índice: a lista de projetos do autor vem da própria API (só identificadores).
+    let ids: number[] | null = null, autorLimitado = false;
+    if (b.autor) {
+      const p = new URLSearchParams({ itens: "100", autor: b.autor, siglaTipo: b.tipo || TIPOS_INDICE.join(","), dataApresentacaoInicio: "2003-01-01", ordem: "DESC", ordenarPor: "id" });
+      if (b.ano) p.set("ano", b.ano);
+      if (b.numero) p.set("numero", b.numero);
+      const u = `${CAMARA}/proposicoes?${p}`;
+      fontes.push(fonte("Câmara dos Deputados — Dados Abertos (projetos do autor)", u));
+      const ids0 = await cached(`ids:${p}`, async () => {
+        const r1 = await getJson(u);
+        const ultima = Number(new URL(r1.links?.find((l: any) => l.rel === "last")?.href ?? u).searchParams.get("pagina")) || 1;
+        const MAX = 15, lista: number[] = r1.dados.map((x: any) => Number(x.id));
+        for (let pg = 2; pg <= Math.min(ultima, MAX); pg += 5) {
+          const lote = await Promise.all(Array.from({ length: Math.min(5, Math.min(ultima, MAX) - pg + 1) }, (_, i) => { const u2 = new URL(u); u2.searchParams.set("pagina", String(pg + i)); return getJson(u2.toString()); }));
+          for (const r of lote) lista.push(...r.dados.map((x: any) => Number(x.id)));
+        }
+        return { lista, limitado: ultima > MAX };
+      });
+      ids = ids0.lista; autorLimitado = ids0.limitado;
+    }
+    const { bancoPublico } = await import("./dados.server");
+    const db = await bancoPublico();
+    const { data: r, error } = await db.rpc("proposicoes_paradas", {
+      p_corte: corteParada(b.parada), p_q: b.q, p_tipo: b.tipo, p_numero: (b.numero ? Number(b.numero) : null) as number, p_ano: (b.ano ? Number(b.ano) : null) as number,
+      p_tema: (b.tema ? Number(b.tema) : null) as number, p_grupo: b.grupo, p_ids: ids as number[], p_offset: (b.pagina - 1) * POR, p_limit: POR,
+    });
+    if (error) throw error;
+    const res = r as { total: number; atualizado: string | null; itens: { id: number; sigla_tipo: string; numero: number; ano: number; ementa: string; data_apresentacao: string | null; situacao: string; data_situacao: string | null }[] };
+    const vivos = await Promise.all(res.itens.map((x) => statusAoVivo(String(x.id))));
+    const itens: ItemBusca[] = res.itens.map((x, i) => {
+      const v = vivos[i];
+      const situacao = v?.situacao || x.situacao, dataSituacao = v?.dataSituacao || String(x.data_situacao ?? "");
+      return { casa: "camara", id: String(x.id), identificacao: `${x.sigla_tipo} ${x.numero}/${x.ano}`, ementa: x.ementa, data: String(x.data_apresentacao ?? ""), autoria: "", situacao, dataSituacao };
+    });
+    // Corrige no índice o que mudou desde a última coleta (a próxima contagem já sai certa).
+    const mudou = itens.filter((x, i) => vivos[i] && (x.situacao !== res.itens[i]!.situacao || x.dataSituacao !== String(res.itens[i]!.data_situacao ?? "")));
+    await Promise.all(mudou.map((x) => db.from("proposicoes_camara").update({ situacao: x.situacao, grupo: grupoSituacao(x.situacao), data_situacao: x.dataSituacao || null, atualizado_em: new Date().toISOString() }).eq("id", Number(x.id))));
+    const atualizado = res.atualizado ?? new Date().toISOString();
+    fontes.unshift({ orgao: "Câmara dos Deputados — arquivos oficiais de proposições (índice diário da plataforma)", url: urlArq, coletadoEm: atualizado });
+    const total = Number(res.total) || 0;
+    const parada: InfoParada = { anos: b.parada, total, atualizado, tipos: b.tipo ? [b.tipo] : TIPOS_INDICE, autorLimitado };
+    return { itens, total: total as number | null, paginas: Math.ceil(total / POR), temMais: b.pagina * POR < total, filtradoNaPagina: 0, erro: "", parada: parada as InfoParada | null, fontes };
+  } catch (e) {
+    console.error("Falha ao contar proposições paradas", e);
+    return { itens: [] as ItemBusca[], total: null, paginas: 0, temMais: false, filtradoNaPagina: 0, erro: "Não foi possível contar os projetos parados agora. Tente novamente em instantes.", parada: null as InfoParada | null, fontes: [fonte("Câmara dos Deputados — arquivos oficiais de proposições", urlArq)] };
+  }
+}
 
 export type Pessoa = { nome: string; papel: string; partido: string; uf: string; casa: "camara" | "senado" | ""; id: string };
 export type Passo = { data: string; orgao: string; descricao: string; situacao: string; url: string };

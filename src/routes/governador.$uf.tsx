@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Banknote, TrendingDown, TrendingUp } from "lucide-react";
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/governador/$uf")({
   },
   loader: ({ context, params }) => context.queryClient.ensureQueryData(q(params.uf.toUpperCase())),
   component: Pagina,
-  errorComponent: ({ error }) => <p role="alert" className="mx-auto max-w-6xl px-4 py-10 text-destructive">Não foi possível carregar os dados da Justiça Eleitoral: {(error as Error).message}</p>,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível carregar os dados da Justiça Eleitoral" erro={error} reset={reset} />,
   pendingComponent: () => <p className="mx-auto max-w-6xl px-4 py-10 text-muted-foreground">Lendo os arquivos oficiais do TSE…</p>,
 });
 

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ExternalLink, FileText, Users, UserCheck, GitCommitVertical, Vote, ScrollText, ChevronDown } from "lucide-react";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/proposicao/$casa/$id")({
     const d = loaderData ? `${loaderData.ementa.slice(0, 150)} Autores, relatores, tramitação e votações.` : "Autores, relatores, tramitação e votações de uma proposição.";
     return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }, { property: "og:type", content: "article" }, { name: "twitter:card", content: "summary" }] };
   },
-  errorComponent: ({ error }) => <p role="alert">Não foi possível carregar esta proposição: {(error as Error).message}</p>,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível carregar esta proposição" erro={error} reset={reset} />,
   component: Prop,
 });
 
@@ -35,7 +36,7 @@ function Prop() {
   const tram = tudo ? d.tramitacao : d.tramitacao.slice(0, 15);
   return (
     <article>
-      <Link to="/proposicoes" search={{ casa: d.casa, q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "", pagina: 1 }} className="text-sm underline">Voltar à busca</Link>
+      <Link to="/proposicoes" search={{ casa: d.casa, q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "", parada: 0, pagina: 1 }} className="text-sm underline">Voltar à busca</Link>
       <p className="label-caps mt-4">{d.casa === "camara" ? "Câmara dos Deputados" : "Senado Federal"} · {d.tipo}</p>
       <h1 className="text-4xl font-bold">{d.identificacao}</h1>
       <p className="mt-3 max-w-3xl text-lg">{d.ementa}</p>

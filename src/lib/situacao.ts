@@ -20,3 +20,13 @@ export function grupoSituacao(s: string): Grupo {
   return "analise";
 }
 export const diasParada = (data: string) => (data ? Math.floor((Date.now() - new Date(data).getTime()) / 864e5) : null);
+
+/** Grupos que encerram a tramitação: não contam como "parados". */
+export const GRUPOS_FINAIS: Grupo[] = ["aprovada", "arquivada", "encerrada"];
+/** Tipos de projeto legislativo da Câmara guardados no índice de projetos parados. */
+export const TIPOS_INDICE = ["PL", "PEC", "PLP", "MPV", "PDL", "PDC", "PRC", "PLV"];
+/** Data limite (AAAA-MM-DD): parada há mais de `anos` anos é quem não muda de situação desde antes dela. */
+export const corteParada = (anos: number, hoje = Date.now()) => new Date(hoje - anos * 365 * 864e5).toISOString().slice(0, 10);
+/** Ainda não concluída e sem mudança de situação há mais de `anos` anos. */
+export const paradaHa = (p: { situacao: string; dataSituacao: string }, anos: number, hoje = Date.now()) =>
+  !GRUPOS_FINAIS.includes(grupoSituacao(p.situacao)) && !!p.dataSituacao && p.dataSituacao.slice(0, 10) < corteParada(anos, hoje);

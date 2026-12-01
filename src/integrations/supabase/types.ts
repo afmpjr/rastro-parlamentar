@@ -26,6 +26,7 @@ export type Database = {
           status: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           concluido_em?: string | null
           fonte: string
@@ -65,6 +66,7 @@ export type Database = {
           parlamentar_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           ano: number
           casa: string
@@ -116,6 +118,7 @@ export type Database = {
           tipo: string
           uf: string
         }
+        ComputedFields: never
         Insert: {
           ano: number
           autor: string
@@ -149,6 +152,7 @@ export type Database = {
           cnpj_cpf: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           casa: string
@@ -173,6 +177,7 @@ export type Database = {
           partido: string
           uf: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           casa: string
@@ -199,6 +204,7 @@ export type Database = {
           modo: string
           visitante: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           modo: string
@@ -211,11 +217,78 @@ export type Database = {
         }
         Relationships: []
       }
+      proposicoes_camara: {
+        Row: {
+          ano: number
+          atualizado_em: string
+          busca: string | null
+          coleta_id: number | null
+          data_apresentacao: string | null
+          data_situacao: string | null
+          ementa: string
+          grupo: string
+          id: number
+          keywords: string
+          numero: number
+          sigla_tipo: string
+          situacao: string
+          temas: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          atualizado_em?: string
+          busca?: never
+          coleta_id?: number | null
+          data_apresentacao?: string | null
+          data_situacao?: string | null
+          ementa?: string
+          grupo?: string
+          id: number
+          keywords?: string
+          numero: number
+          sigla_tipo: string
+          situacao?: string
+          temas?: number[]
+        }
+        Update: {
+          ano?: number
+          atualizado_em?: string
+          busca?: never
+          coleta_id?: number | null
+          data_apresentacao?: string | null
+          data_situacao?: string | null
+          ementa?: string
+          grupo?: string
+          id?: number
+          keywords?: string
+          numero?: number
+          sigla_tipo?: string
+          situacao?: string
+          temas?: number[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      proposicoes_paradas: {
+        Args: {
+          p_ano: number
+          p_corte: string
+          p_grupo: string
+          p_ids: number[]
+          p_limit: number
+          p_numero: number
+          p_offset: number
+          p_q: string
+          p_tema: number
+          p_tipo: string
+        }
+        Returns: Json
+      }
       resumo_emendas: {
         Args: {
           p_ano: number

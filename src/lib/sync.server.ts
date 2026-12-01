@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Unzip, UnzipInflate } from "fflate";
+import { TIPOS_INDICE } from "./situacao";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -189,6 +190,76 @@ export async function sincronizarEmendas() {
   } catch (e) { await terminar(coleta, "erro", 0, null, erro(e)); throw e; }
 }
 
+const urlArqProp = (arq: string, ano: number) => `https://dadosabertos.camara.leg.br/arquivos/${arq}/csv/${arq}-${ano}.csv`;
+
+/** Lê um CSV oficial em fluxo, linha a linha, entregando cada registro pelo nome da coluna. */
+async function lerCsv(url: string, linha: (g: (n: string) => string) => Promise<void> | void, resumo?: ReturnType<typeof createHash>) {
+  const { criarLeitorCsv } = await import("./csv");
+  const r = await fetch(url);
+  if (!r.ok || !r.body) throw new Error(`Arquivo respondeu ${r.status}`);
+  const leitor = criarLeitorCsv(), dec = new TextDecoder();
+  let cab: string[] | null = null;
+  const trata = async (linhas: string[][]) => {
+    for (const v of linhas) {
+      if (!cab) { cab = v; continue; }
+      const c = cab;
+      await linha((n) => v[c.indexOf(n)] ?? "");
+    }
+  };
+  const rd = r.body.getReader();
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) { await trata(leitor.ler(dec.decode(), true)); break; }
+    resumo?.update(value);
+    await trata(leitor.ler(dec.decode(value, { stream: true })));
+  }
+}
+
+/** Índice de projetos legislativos apresentados num ano, com a situação oficial mais recente. */
+export async function sincronizarProposicoes(ano: number) {
+  const { grupoSituacao } = await import("./situacao");
+  const url = urlArqProp("proposicoes", ano), urlTemas = urlArqProp("proposicoesTemas", ano);
+  const coleta = await iniciar(`Câmara — Proposições ${ano}`, `${url} | ${urlTemas}`);
+  let total = 0;
+  try {
+    const temas = new Map<number, number[]>();
+    await lerCsv(urlTemas, (g) => {
+      const id = Number(g("uriProposicao").split("/").pop()), cod = Number(g("codTema"));
+      if (!id || !cod || !TIPOS_INDICE.includes(g("siglaTipo"))) return;
+      const t = temas.get(id); if (t) { if (!t.includes(cod)) t.push(cod); } else temas.set(id, [cod]);
+    });
+    const db = await admin();
+    const resumo = createHash("sha256");
+    let lote: Record<string, unknown>[] = [];
+    const grava = async () => {
+      if (!lote.length) return;
+      const { error } = await db.from("proposicoes_camara").upsert(lote as never);
+      if (error) throw error;
+      total += lote.length; lote = [];
+    };
+    const agora = new Date().toISOString();
+    await lerCsv(url, async (g) => {
+      const tipo = g("siglaTipo"), id = Number(g("id"));
+      if (!id || !TIPOS_INDICE.includes(tipo)) return;
+      const situacao = g("ultimoStatus_descricaoSituacao");
+      lote.push({
+        id, sigla_tipo: tipo, numero: Number(g("numero")) || 0, ano: Number(g("ano")) || ano,
+        ementa: g("ementa").slice(0, 1000), keywords: g("keywords").slice(0, 600), temas: temas.get(id) ?? [],
+        data_apresentacao: g("dataApresentacao").slice(0, 10) || null, situacao, grupo: grupoSituacao(situacao),
+        data_situacao: g("ultimoStatus_dataHora").slice(0, 10) || null, coleta_id: coleta, atualizado_em: agora,
+      });
+      if (lote.length >= 500) await grava();
+    }, resumo);
+    await grava();
+    const h = resumo.digest("hex");
+    await terminar(coleta, "sucesso", total, h, `Projetos ${TIPOS_INDICE.join(", ")} apresentados em ${ano}`);
+    return { etapa: `proposicoes-${ano}`, registros: total, hash: h };
+  } catch (e) {
+    await terminar(coleta, "erro", total, null, erro(e));
+    throw e;
+  }
+}
+
 export async function sincronizarDiario() {
   const ano = new Date().getFullYear();
   // Sequencial: respeita o limite de conexões e mantém a última coleta válida se uma fonte falhar.
@@ -196,5 +267,11 @@ export async function sincronizarDiario() {
   resultados.push(await sincronizarParlamentares());
   resultados.push(await sincronizarCeap(ano));
   resultados.push(await sincronizarCeaps(ano));
+  // Projetos: o ano atual e o anterior todo dia, e um ano antigo por dia em rodízio,
+  // para que mudanças de situação de projetos antigos também cheguem ao índice.
+  for (const a of [ano, ano - 1, 2003 + (Math.floor(Date.now() / 864e5) % (ano - 1 - 2003))]) {
+    try { resultados.push(await sincronizarProposicoes(a)); }
+    catch (e) { console.error(`Falha ao indexar proposições de ${a}`, e); }
+  }
   return resultados;
 }

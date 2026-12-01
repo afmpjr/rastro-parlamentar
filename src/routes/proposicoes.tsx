@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FileText, Hourglass, Loader2, AlertTriangle } from "lucide-react";
 import { buscarProposicoes, temasCamara, type Busca } from "@/lib/proposicoes.functions";
 import { Fontes, Selo } from "@/components/Fontes";
 import { Escolha } from "@/components/Escolha";
-import { GRUPOS, grupoSituacao, diasParada, type Grupo } from "@/lib/situacao";
+import { GRUPOS, grupoSituacao, diasParada, paradaHa, TIPOS_INDICE, type Grupo } from "@/lib/situacao";
 import { FiltrosAtivos, type Chip } from "@/components/FiltrosAtivos";
 
 const COR: Record<Grupo, string> = { aprovada: "var(--official)", votacao: "var(--chart-1)", analise: "var(--chart-3)", "sem-analise": "var(--chart-2)", arquivada: "var(--muted-foreground)", encerrada: "var(--destructive)", desconhecida: "var(--border)" };
@@ -29,7 +30,7 @@ const busca = (b: Busca) => queryOptions({ queryKey: ["busca-prop", b], queryFn:
 export const Route = createFileRoute("/proposicoes")({
   validateSearch: (s: Record<string, unknown>): Busca => ({
     casa: str(s["casa"]) === "senado" ? "senado" : "camara", q: str(s["q"]), tipo: str(s["tipo"]), numero: str(s["numero"]), ano: str(s["ano"]),
-    autor: str(s["autor"]), tema: str(s["tema"]), tramitando: str(s["tramitando"]), grupo: str(s["grupo"]), pagina: Math.max(1, Number(s["pagina"]) || 1),
+    autor: str(s["autor"]), tema: str(s["tema"]), tramitando: str(s["tramitando"]), grupo: str(s["grupo"]), parada: Number(s["parada"]) === 1 || Number(s["parada"]) === 2 ? Number(s["parada"]) : 0, pagina: Math.max(1, Number(s["pagina"]) || 1),
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(busca(deps)),
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/proposicoes")({
     { property: "og:description", content: "Autores, relatores, tramitação, votações e textos oficiais de cada proposição." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
-  errorComponent: ({ error }) => <p role="alert">Não foi possível buscar agora: {(error as Error).message}</p>,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível buscar agora" erro={error} reset={reset} />,
   component: Pagina,
 });
 
@@ -51,9 +52,7 @@ const TEMAS_POPULARES = [
   { l: "Saúde", q: "saúde" }, { l: "Segurança pública", q: "segurança pública" }, { l: "Educação", q: "educação" },
   { l: "Impostos", q: "tributária" }, { l: "Meio ambiente", q: "meio ambiente" }, { l: "Trabalho", q: "trabalho" },
 ];
-const VAZIO = { q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "" };
-/** Sem movimentação há mais de `anos` anos e ainda não concluída. */
-const paradaHa = (p: { situacao: string; dataSituacao: string }, anos: number) => { const d = diasParada(p.dataSituacao); return !FINAL.includes(grupoSituacao(p.situacao)) && d != null && d > anos * 365; };
+const VAZIO = { q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "", parada: 0 };
 
 function Pagina() {
   const s = Route.useSearch();
@@ -65,8 +64,13 @@ function Pagina() {
   const buscando = carregandoRota || isRefetching;
   const set = (k: keyof Busca) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const ir = (p: Partial<Busca>) => nav({ search: { ...f, ...p } });
-  const [parada, setParada] = useState<0 | 1 | 2>(0);
   const tirar = (p: Partial<Busca>) => { setF({ ...s, ...p }); nav({ search: { ...s, ...p, pagina: 1 } }); };
+  const parada = s.parada;
+  const anosTxt = parada === 1 ? "1 ano" : "2 anos";
+  // Com o índice completo, o servidor já devolve só os parados de todas as páginas;
+  // sem ele (ex.: requerimentos), o filtro vale só para a página aberta.
+  const paradaTotal = parada > 0 ? data.parada : null;
+  const paradaNaPagina = parada > 0 && !paradaTotal;
   const nomeTema = (cod: string) => temas.data?.find((t) => t.cod === cod)?.nome ?? cod;
   const chips: Chip[] = [
     ...(s.q ? [{ rotulo: `Palavra: ${s.q}`, aoRemover: () => tirar({ q: "" }) }] : []),
@@ -77,10 +81,10 @@ function Pagina() {
     ...(s.tema ? [{ rotulo: `Tema: ${nomeTema(s.tema)}`, aoRemover: () => tirar({ tema: "" }) }] : []),
     ...(s.tramitando ? [{ rotulo: s.tramitando === "S" ? "Em tramitação" : "Encerradas", aoRemover: () => tirar({ tramitando: "" }) }] : []),
     ...(s.grupo ? [{ rotulo: `Situação: ${GRUPOS[s.grupo as Grupo]?.rotulo ?? s.grupo}`, aoRemover: () => tirar({ grupo: "" }) }] : []),
-    ...(parada ? [{ rotulo: `Parada há mais de ${parada === 1 ? "1 ano" : "2 anos"}`, aoRemover: () => setParada(0) }] : []),
+    ...(parada ? [{ rotulo: `Parada há mais de ${parada === 1 ? "1 ano" : "2 anos"}`, aoRemover: () => tirar({ parada: 0 }) }] : []),
   ];
-  const limpar = () => { setParada(0); tirar(VAZIO); };
-  const itens = parada ? data.itens.filter((p) => paradaHa(p, parada)) : data.itens;
+  const limpar = () => tirar(VAZIO);
+  const itens = paradaNaPagina ? data.itens.filter((p) => paradaHa(p, parada)) : data.itens;
   const ativo = (v: string) => (v ? "border-primary ring-1 ring-primary" : "");
   return (
     <div>
@@ -126,18 +130,25 @@ function Pagina() {
       ) : (
       <div className={buscando ? "pointer-events-none opacity-50 transition-opacity" : "transition-opacity"} aria-busy={buscando}>
       <p className="mt-6 text-sm text-muted-foreground">
-        {data.erro ? "" : (data.filtradoNaPagina ? `${data.itens.length} de ${data.filtradoNaPagina} proposições desta página estão em "${GRUPOS[s.grupo as Grupo]?.rotulo}" · página ${s.pagina} de ${Math.max(1, data.paginas)} (${(data.total ?? 0).toLocaleString("pt-BR")} no total, sem o filtro de situação). A Câmara não permite filtrar por situação na origem, então o filtro é aplicado página a página.` : `${(data.total ?? 0).toLocaleString("pt-BR")} resultado(s) · página ${s.pagina} de ${Math.max(1, data.paginas)}`)}
+        {data.erro ? "" : paradaTotal ? `${paradaTotal.total.toLocaleString("pt-BR")} projeto(s) parado(s) há mais de ${anosTxt} em todos os resultados · página ${s.pagina} de ${Math.max(1, data.paginas)}` : (data.filtradoNaPagina ? `${data.itens.length} de ${data.filtradoNaPagina} proposições desta página estão em "${GRUPOS[s.grupo as Grupo]?.rotulo}" · página ${s.pagina} de ${Math.max(1, data.paginas)} (${(data.total ?? 0).toLocaleString("pt-BR")} no total, sem o filtro de situação). A Câmara não permite filtrar por situação na origem, então o filtro é aplicado página a página.` : `${(data.total ?? 0).toLocaleString("pt-BR")} resultado(s) · página ${s.pagina} de ${Math.max(1, data.paginas)}`)}
         {!s.ano && !s.numero && s.casa === "senado" && !s.q && !s.autor && !s.tipo ? " Sem filtros, mostramos as do ano atual." : ""}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted-foreground">Sem andamento:</span>
         {([[0, "Todas"], [1, "Paradas há +1 ano"], [2, "Paradas há +2 anos"]] as const).map(([n, l]) => (
-          <button key={n} type="button" aria-pressed={parada === n} onClick={() => setParada(n)}
+          <button key={n} type="button" aria-pressed={parada === n} onClick={() => tirar({ parada: n })}
             className={`min-h-8 border px-3 py-1 text-sm ${parada === n ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>{l}</button>
         ))}
-        {parada > 0 && <span className="text-sm" aria-live="polite"><b>{itens.length}</b> de {data.itens.length} desta página</span>}
-        <Selo tipo="calculo" explica="Mostra só as proposições ainda não concluídas (nem aprovadas, arquivadas ou encerradas) cuja última mudança de situação na fonte oficial foi há mais de 1 ou 2 anos. O filtro vale para a página atual de resultados." />
+        {paradaTotal && <span className="text-sm" aria-live="polite"><b>{paradaTotal.total.toLocaleString("pt-BR")}</b> encontrado(s) em todos os resultados</span>}
+        {paradaNaPagina && <span className="text-sm" aria-live="polite"><b>{itens.length}</b> de {data.itens.length} desta página</span>}
+        <Selo tipo="calculo" explica={`Mostra só as proposições ainda não concluídas (nem aprovadas, arquivadas ou encerradas) cuja última mudança de situação na fonte oficial foi há mais de 1 ou 2 anos. Na Câmara, a contagem cobre todos os resultados (${TIPOS_INDICE.join(", ")} apresentados desde 2003), a partir dos arquivos oficiais coletados todo dia; a situação de cada item exibido é conferida ao vivo. No Senado, cobre todos os resultados da busca. Para outros tipos (como requerimentos), vale só para a página aberta.`} />
       </div>
+      {paradaTotal && s.casa === "camara" && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Contagem sobre {paradaTotal.tipos?.join(", ")} apresentados desde 2003, com a situação oficial coletada em {new Date(paradaTotal.atualizado).toLocaleDateString("pt-BR")}; os mais antigos sem andamento aparecem primeiro.
+          {paradaTotal.autorLimitado && " Este autor tem muitos projetos: a contagem considera os 1.500 mais recentes."}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         {(Object.keys(GRUPOS) as Grupo[]).filter((g) => g !== "desconhecida").map((g) => <span key={g} className="inline-flex items-center gap-1.5" title={GRUPOS[g].explica}><span className="h-2 w-2 rounded-full" style={{ background: COR[g] }} aria-hidden />{GRUPOS[g].rotulo}</span>)}
         <span className="inline-flex items-center gap-1 text-destructive"><Hourglass className="h-3 w-3" aria-hidden />Parada: sem movimentação há mais de 6 meses</span>
@@ -167,7 +178,7 @@ function Pagina() {
         <button disabled={!data.temMais} onClick={() => nav({ search: { ...s, pagina: s.pagina + 1 } })} className="flex items-center gap-1 border border-input px-3 py-1 disabled:opacity-40">Próxima<ChevronRight className="h-4 w-4" aria-hidden /></button>
         <button disabled={!data.temMais} onClick={() => nav({ search: { ...s, pagina: data.paginas } })} aria-label="Última página" className="border border-input px-2 py-1 disabled:opacity-40"><ChevronsRight className="h-4 w-4" aria-hidden /></button>
       </div>
-      {itens.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma proposição encontrada{parada ? ` parada há mais de ${parada === 1 ? "1 ano" : "2 anos"} nesta página. Use "Próxima" para examinar as seguintes.` : s.grupo ? ` em "${GRUPOS[s.grupo as Grupo]?.rotulo}" nesta página. Use "Próxima" para examinar as seguintes.` : " com esses filtros."}{chips.length > 0 && <> <button type="button" className="font-semibold underline" onClick={limpar}>Limpar filtros</button></>}</p>}
+      {itens.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma proposição encontrada{paradaTotal ? ` parada há mais de ${anosTxt} com esses filtros.` : paradaNaPagina ? ` parada há mais de ${anosTxt} nesta página. Use "Próxima" para examinar as seguintes.` : s.grupo ? ` em "${GRUPOS[s.grupo as Grupo]?.rotulo}" nesta página. Use "Próxima" para examinar as seguintes.` : " com esses filtros."}{chips.length > 0 && <> <button type="button" className="font-semibold underline" onClick={limpar}>Limpar filtros</button></>}</p>}
       </div>
       )}
       <Fontes fontes={data.fontes} />

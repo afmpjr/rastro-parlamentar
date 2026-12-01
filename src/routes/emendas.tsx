@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Pin, PinOff } from "lucide-react";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/emendas")({
   ] }),
   component: Pagina,
   pendingComponent: () => <p className="py-10 text-muted-foreground">Carregando as emendas…</p>,
-  errorComponent: ({ error }) => <p role="alert" className="py-10 text-destructive">Não foi possível ler o Portal da Transparência: {(error as Error).message}</p>,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível ler o Portal da Transparência" erro={error} reset={reset} />,
   notFoundComponent: () => <p className="py-10">Nada encontrado.</p>,
 });
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/deputado/$id")({
     const d = "Despesas por categoria e período, agenda, desempenho e proposições de deputado(a) federal, com fonte oficial.";
     return { meta: [{ title: t }, { name: "description", content: d }, { property: "og:title", content: t }, { property: "og:description", content: d }, { property: "og:type", content: "profile" }, { name: "twitter:card", content: "summary" }] };
   },
-  errorComponent: ({ error }) => <p role="alert" className="text-muted-foreground">Não foi possível carregar este perfil agora: {(error as Error).message}</p>,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível carregar este perfil agora" erro={error} reset={reset} />,
   notFoundComponent: () => <p>Deputado(a) não encontrado(a).</p>,
   component: Dep,
 });

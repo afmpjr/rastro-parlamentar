@@ -19,7 +19,7 @@ async function* linhas(url: string) {
 const campos = (l: string) => l.replace(/^\uFEFF/, "").trim().replace(/^"|"$/g, "").split('";"');
 
 export type VotoDep = { data: string; voto: string; idVotacao: string; orgao: string; descricao: string; proposicao: string; aprovada: boolean | null };
-const cache = new Map<number, { t: number; p: Promise<Map<string, VotoDep[]>> }>();
+const cache = new Map<number, { t: number; v: Map<string, VotoDep[]> }>(); // só resultados prontos, nunca leituras em andamento
 
 async function carregar(ano: number) {
   const vot = new Map<string, { orgao: string; descricao: string; proposicao: string; aprovacao: string }>();
@@ -43,6 +43,6 @@ async function carregar(ano: number) {
 
 export async function votosDoDeputado(ano: number, id: string) {
   let c = cache.get(ano);
-  if (!c || Date.now() - c.t > 3600_000) { c = { t: Date.now(), p: carregar(ano) }; cache.set(ano, c); c.p.catch(() => cache.delete(ano)); }
-  return ((await c.p).get(id) ?? []).sort((a, b) => b.data.localeCompare(a.data));
+  if (!c || Date.now() - c.t > 3600_000) { c = { t: Date.now(), v: await carregar(ano) }; cache.set(ano, c); }
+  return (c.v.get(id) ?? []).sort((a, b) => b.data.localeCompare(a.data));
 }
