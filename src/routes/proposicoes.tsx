@@ -145,7 +145,7 @@ function Pagina() {
       </div>
       {paradaTotal && s.casa === "camara" && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Contagem sobre {paradaTotal.tipos?.join(", ")} apresentados desde 2003, com a situação oficial coletada em {new Date(paradaTotal.atualizado).toLocaleDateString("pt-BR")}; os mais antigos sem andamento aparecem primeiro.
+          Contagem sobre {paradaTotal.tipos?.join(", ")} apresentados desde 2003, com a situação oficial coletada em {new Date(paradaTotal.atualizado).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}; os mais antigos sem andamento aparecem primeiro.
           {paradaTotal.autorLimitado && " Este autor tem muitos projetos: a contagem considera os 1.500 mais recentes."}
         </p>
       )}

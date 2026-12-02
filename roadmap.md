@@ -10,8 +10,8 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 - [x] Investigar projetos: busca na Câmara e no Senado, situação, autores, relatores, tramitação, documentos e votos nominais.
 - [x] Comparar e participar: comparador lado a lado e teste de compatibilidade com votações reais.
 - [x] Conferir a origem: fontes oficiais, horário de coleta e explicação dos cálculos da plataforma.
-- [ ] Tratar todos os erros: nunca mostrar mensagem técnica crua (em inglês) ao cidadão; corrigir a falha em Governadores.
-- [ ] Filtro de projetos parados: varrer todas as páginas de resultados e validar o total encontrado.
+- [x] Tratar todos os erros: nunca mostrar mensagem técnica crua (em inglês) ao cidadão; corrigir a falha em Governadores.
+- [x] Filtro de projetos parados: conta sobre todos os resultados (Câmara via índice diário dos arquivos oficiais; Senado sobre a busca completa), totais validados contra os arquivos oficiais.
 - [ ] Revisar os fluxos principais em celular e computador, incluindo carregamento, vazio, erro e navegação por teclado.
 - [x] Aplicar o mockup aos perfis de deputados e senadores: resumo, navegação por seções e layouts responsivos para computador e celular.
 - [ ] Conferir pontos ainda não validados: votos por período no perfil do senador e identificação dos projetos nas perguntas do teste.
