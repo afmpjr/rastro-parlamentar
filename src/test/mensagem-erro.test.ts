@@ -19,3 +19,9 @@ describe("mensagens de erro para o cidadão", () => {
     expect(mensagemErro(e)).not.toContain("Cannot read");
   });
 });
+
+describe("fonte lenta", () => {
+  it("prazo estourado é explicado como fonte fora do ar ou lenta", () => {
+    expect(tipoErro(new Error("Fonte demorou mais de 20s para responder"))).toBe("fonte-fora");
+  });
+});

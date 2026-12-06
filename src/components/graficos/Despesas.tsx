@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  Building2, CalendarDays, CalendarRange, Car, Fuel, Hotel, Megaphone, Phone, Plane, Receipt, ShieldCheck, Utensils, BookOpen, Briefcase, Calendar, Tags, Search,
+  Building2, CalendarDays, CalendarRange, Car, Fuel, Hotel, Megaphone, Phone, Plane, Receipt, ShieldCheck, Utensils, BookOpen, Briefcase, Calendar, Tags, Search, ExternalLink,
 } from "lucide-react";
 import { Selo } from "@/components/Fontes";
 import { FiltrosAtivos } from "@/components/FiltrosAtivos";
 import { contemTermos } from "@/lib/filtros-votacao";
+import { agruparFornecedores, chaveFornecedor } from "@/lib/fornecedores";
+import { Segmentos } from "@/components/Controles";
 
-export type Desp = { data: string; ano: number; mes: number; tipo: string; fornecedor: string; cnpjCpf: string; valor: number };
+export type Desp = { data: string; ano: number; mes: number; tipo: string; fornecedor: string; cnpjCpf: string; valor: number; doc?: string | null };
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const brlCurto = (v: number) => v.toLocaleString("pt-BR", { notation: "compact", style: "currency", currency: "BRL" });
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -41,11 +43,15 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
   const [ano, setAno] = useState<number | "todos">(anos[0] ?? "todos");
   const [cat, setCat] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
+  const [forn, setForn] = useState<{ chave: string; nome: string } | null>(null);
+  const [ordem, setOrdem] = useState<"recentes" | "maior">("recentes");
+  const [n, setN] = useState(20);
   const soDigitos = busca.replace(/\D/g, "");
 
   const doAno = despesas.filter((d) => (escala === "ano" || ano === "todos" ? true : d.ano === ano)
     && (contemTermos([d.fornecedor, d.tipo, d.cnpjCpf], busca) || (soDigitos.length >= 4 && d.cnpjCpf.replace(/\D/g, "").includes(soDigitos))));
-  const filtradas = cat ? doAno.filter((d) => d.tipo === cat) : doAno;
+  const daCat = cat ? doAno.filter((d) => d.tipo === cat) : doAno;
+  const filtradas = forn ? daCat.filter((d) => chaveFornecedor(d) === forn.chave) : daCat;
   const total = filtradas.reduce((s, d) => s + d.valor, 0);
 
   const serie = useMemo(() => {
@@ -67,11 +73,8 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
   }, [doAno]);
   const totalAno = porCat.reduce((s, [, v]) => s + v, 0);
 
-  const porForn = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const d of filtradas) m.set(`${d.fornecedor} (${d.cnpjCpf})`, (m.get(`${d.fornecedor} (${d.cnpjCpf})`) ?? 0) + d.valor);
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  }, [filtradas]);
+  const fornecedores = useMemo(() => agruparFornecedores(daCat), [daCat]);
+  const notas = useMemo(() => [...filtradas].sort((a, b) => (ordem === "maior" ? b.valor - a.valor : 0) || b.data.localeCompare(a.data) || b.ano - a.ano || b.mes - a.mes), [filtradas, ordem]);
 
   const btn = (ativo: boolean) => `inline-flex items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors ${ativo ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
 
@@ -95,9 +98,10 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar despesas por fornecedor, CNPJ ou tipo de gasto"
             placeholder="Buscar fornecedor, CNPJ/CPF ou tipo de gasto" className={`w-full border bg-card py-2 pl-9 pr-3 text-sm ${busca.trim() ? "border-primary ring-1 ring-primary" : "border-input"}`} />
         </label>
-        <FiltrosAtivos aoLimpar={() => { setCat(null); setBusca(""); }} chips={[
+        <FiltrosAtivos aoLimpar={() => { setCat(null); setBusca(""); setForn(null); }} chips={[
           ...(busca.trim() ? [{ rotulo: `Busca: ${busca.trim()}`, aoRemover: () => setBusca("") }] : []),
           ...(cat ? [{ rotulo: `Categoria: ${cat}`, aoRemover: () => setCat(null) }] : []),
+          ...(forn ? [{ rotulo: `Fornecedor: ${forn.nome}`, aoRemover: () => setForn(null) }] : []),
         ]} />
         {busca.trim() && doAno.length === 0 && <p className="mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground"><Tags className="h-4 w-4" aria-hidden />Nenhuma nota com “{busca.trim()}” no período escolhido.</p>}
         <p className="label-caps mt-4">{filtradas.length} notas · total {brl(total)} <Selo tipo="calculo" explica="Somamos o valor reembolsado de cada nota do arquivo oficial que passa pelos filtros escolhidos nesta tela (ano, mês, categoria ou busca por fornecedor). A fonte publica as notas uma a uma, não o total." /></p>
@@ -131,9 +135,39 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             })}</ul>
           </div>
           <div>
-            <p className="label-caps">Principais fornecedores <Selo tipo="calculo" explica="Somamos o que foi pago a cada fornecedor (nome e CNPJ/CPF) dentro do filtro atual e mostramos os 10 maiores valores." /></p>
-            <ol className="mt-3 space-y-1 text-sm">{porForn.map(([f, v]) => <li key={f} className="flex justify-between gap-4 border-b border-border py-1"><span>{f}</span><span className="whitespace-nowrap font-medium">{brl(v)}</span></li>)}</ol>
+            <p className="label-caps">Quem mais recebeu · clique para ver as notas <Selo tipo="calculo" explica="Juntamos as notas pelo CNPJ ou CPF do fornecedor (pelo nome, quando a fonte não informa o documento) dentro do filtro atual e somamos os valores. O percentual é a fatia de cada fornecedor nesse total. Mostramos os 10 maiores." /></p>
+            <ol className="mt-3 space-y-1 text-sm">{fornecedores.slice(0, 10).map((f) => (
+              <li key={f.chave}>
+                <button type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
+                  <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{f.cnpjCpf || "documento não informado"} · {f.notas} {f.notas === 1 ? "nota" : "notas"}</span></span>
+                  <span className="whitespace-nowrap text-right font-medium">{brl(f.total)}<span className="block text-xs font-normal text-muted-foreground">{f.parte.toFixed(1).replace(".", ",")}% do total</span></span>
+                </button>
+              </li>))}</ol>
+            {fornecedores.length > 10 && <p className="mt-2 text-xs text-muted-foreground">{fornecedores.length} fornecedores no filtro atual; aparecem os 10 maiores.</p>}
             <p className="mt-2 text-xs text-muted-foreground">Fornecedor recorrente não indica irregularidade.</p>
+          </div>
+        </div>
+        <div className="mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <h3 className="font-display text-xl font-bold">Notas uma a uma <span className="text-sm font-normal text-muted-foreground">({notas.length})</span></h3>
+            <Segmentos rotulo="Ordenar notas" value={ordem} onChange={(v) => { setOrdem(v); setN(20); }} opcoes={[{ v: "recentes", l: "Mais recentes" }, { v: "maior", l: "Maior valor" }]} />
+          </div>
+          <ul className="divide-y divide-border">
+            {notas.slice(0, n).map((d, i) => (
+              <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="break-words font-medium">{d.fornecedor || "Fornecedor não informado"}</p>
+                  <p className="text-xs text-muted-foreground">{d.data ? d.data.slice(0, 10).split("-").reverse().join("/") : `${MESES[d.mes - 1] ?? ""}/${d.ano}`} · {d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p>
+                </div>
+                <div className="text-right">
+                  <p className="whitespace-nowrap font-medium tabular-nums">{brl(d.valor)}</p>
+                  {d.doc && <a className="link-evidence inline-flex items-center gap-1 text-xs" href={d.doc} target="_blank" rel="noreferrer">Ver nota<ExternalLink className="h-3 w-3" aria-hidden /></a>}
+                </div>
+              </li>
+            ))}
+            {notas.length === 0 && <li className="py-3 text-sm text-muted-foreground">Nenhuma nota com esses filtros.</li>}
+          </ul>
+          {notas.length > n && <button type="button" className="mt-2 border border-foreground px-3 py-1 text-sm" onClick={() => setN(n + 20)}>Mostrar mais ({notas.length - n} restantes)</button>}
           </div>
         </div>
       </>)}

@@ -47,3 +47,17 @@ describe("Texto para compartilhar", () => {
     expect(t).toContain("https://x/compatibilidade");
   });
 });
+
+describe("Voto comparado à orientação oficial", () => {
+  it("conta só quando voto e orientação são Sim ou Não", async () => {
+    const { seguiuOrientacao, taxaOrientacao } = await import("@/lib/filtros-votacao");
+    expect(seguiuOrientacao("Sim", "Sim")).toBe(true);
+    expect(seguiuOrientacao("Não", "Sim")).toBe(false);
+    expect(seguiuOrientacao("Sim", "Liberado")).toBeNull();
+    expect(seguiuOrientacao("Sim", "Obstrução")).toBeNull();
+    expect(seguiuOrientacao("Abstenção", "Sim")).toBeNull();
+    expect(seguiuOrientacao(undefined, "Não")).toBeNull();
+    expect(taxaOrientacao(3, 4)).toBe(75);
+    expect(taxaOrientacao(0, 0)).toBeNull();
+  });
+});

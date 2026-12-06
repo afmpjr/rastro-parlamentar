@@ -4,9 +4,12 @@ import { urlVotos, urlVotacoes } from "./votos.server";
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
 export const urlVotProp = (ano: number) => `https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-${ano}.csv`;
+export const urlOrientacoes = (ano: number) => `https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-${ano}.csv`;
 export type Casa = "camara" | "senado";
 export type Vt = { id: string; data: string; descricao: string; identificacao: string; idProp: string; ementa: string; aprovada: boolean | null; sim: number; nao: number };
-export type Base = { votacoes: Map<string, Vt>; votos: Map<string, Map<string, [string, string]>>; parl: Map<string, { nome: string; partido: string; uf: string }>; fontes: string[] };
+export type Base = { votacoes: Map<string, Vt>; votos: Map<string, Map<string, [string, string]>>; parl: Map<string, { nome: string; partido: string; uf: string }>; fontes: string[];
+  /** Orientação oficial do governo e da oposição por votação (só Câmara; vazio quando o arquivo não existe). */
+  orient: Map<string, { gov: string; opo: string }> };
 
 async function* linhas(url: string) {
   const r = await fetch(url);
@@ -52,7 +55,16 @@ async function camara(ano: number): Promise<Base> {
       melhor.set(f[0]!, pr); v.idProp = f[4]!; v.identificacao = f[6]!; v.ementa = f[7]!;
     }
   } catch { /* opcional: sem o arquivo, ficam só as descrições */ }
-  return { votacoes, votos, parl, fontes: [urlVotacoes(ano), urlVotos(ano), urlVotProp(ano)] };
+  const orient = new Map<string, { gov: string; opo: string }>();
+  try {
+    for await (const l of linhas(urlOrientacoes(ano))) {
+      const f = campos(l); if (f.length < 7 || !votacoes.has(f[0]!)) continue;
+      const bancada = f[f.length - 3]!; if (bancada !== "Governo" && bancada !== "Oposição") continue;
+      const o = orient.get(f[0]!) ?? { gov: "", opo: "" }; orient.set(f[0]!, o);
+      if (bancada === "Governo") o.gov = f[f.length - 1]!; else o.opo = f[f.length - 1]!;
+    }
+  } catch { orient.clear(); /* opcional: sem o arquivo, não mostramos alinhamento com governo e oposição */ }
+  return { votacoes, votos, parl, orient, fontes: [urlVotacoes(ano), urlVotos(ano), urlVotProp(ano), ...(orient.size ? [urlOrientacoes(ano)] : [])] };
 }
 
 async function senado(ano: number): Promise<Base> {
@@ -69,7 +81,7 @@ async function senado(ano: number): Promise<Base> {
     for (const q of z.votos) { const pid = String(q.codigoParlamentar); m.set(pid, [q.siglaVotoParlamentar ?? "", q.siglaPartidoParlamentar ?? ""]); parl.set(pid, { nome: q.nomeParlamentar, partido: q.siglaPartidoParlamentar ?? "", uf: q.siglaUFParlamentar ?? "" }); }
     votos.set(id, m);
   }
-  return { votacoes, votos, parl, fontes: [url] };
+  return { votacoes, votos, parl, orient: new Map(), fontes: [url] };
 }
 
 const cache = new Map<string, { t: number; v: Base }>(); // só resultados prontos, nunca leituras em andamento

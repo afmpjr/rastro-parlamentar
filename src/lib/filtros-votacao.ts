@@ -58,3 +58,15 @@ export function textoResultado({ casa, ano, respondidas, ranking, url }: { casa:
     `Faça o seu: ${url}`,
   ].join("\n");
 }
+
+/**
+ * Compara um voto com a orientação oficial de uma bancada (governo, oposição).
+ * Só conta quando os dois lados são Sim ou Não: ausência, abstenção, obstrução e "liberado" ficam de fora (null).
+ */
+export function seguiuOrientacao(voto: string | undefined, orientacao: string | undefined): boolean | null {
+  const v = lado(voto); const o = lado(orientacao);
+  return v == null || o == null ? null : v === o;
+}
+
+/** Percentual inteiro de votos iguais à orientação; null quando não há votação comparável. */
+export const taxaOrientacao = (iguais: number, total: number) => (total > 0 ? Math.round((iguais / total) * 100) : null);

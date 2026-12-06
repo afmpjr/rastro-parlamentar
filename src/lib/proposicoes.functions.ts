@@ -1,14 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { jsonComPrazo } from "./prazo";
 import type { Fonte } from "./fontes.functions";
 import { GRUPOS, grupoSituacao, paradaHa, corteParada, TIPOS_INDICE } from "./situacao";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
-async function getJson(url: string) {
-  const r = await fetch(url, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(`Fonte respondeu ${r.status}`);
-  return r.json() as Promise<any>;
-}
+const getJson = (url: string) => jsonComPrazo(url);
 const fonte = (orgao: string, url: string): Fonte => ({ orgao, url, coletadoEm: new Date().toISOString() });
 const limpa = (s: unknown, n = 80) => String(s ?? "").replace(/[^\p{L}\p{N} .,\-/]/gu, "").slice(0, n).trim();
 const cache = new Map<string, { t: number; v: any }>();

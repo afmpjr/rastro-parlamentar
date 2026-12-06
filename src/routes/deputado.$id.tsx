@@ -4,6 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { detalheDeputado, votosDeputado } from "@/lib/fontes.functions";
+import { compararParlamentares } from "@/lib/alinhamento.functions";
+import { Selo } from "@/components/Fontes";
 import { Escolha } from "@/components/Escolha";
 import { Fontes } from "@/components/Fontes";
 import { ExploradorDespesas } from "@/components/graficos/Despesas";
@@ -138,8 +140,30 @@ function VotosDep({ id }: { id: string }) {
   const atual = new Date().getFullYear();
   const [ano, setAno] = useState(atual);
   const r = useQuery({ queryKey: ["votos", id, ano], queryFn: () => votosDeputado({ data: { id, ano } }), staleTime: 3600_000 });
+  const al = useQuery({ queryKey: ["comparar", "camara", ano, id], queryFn: () => compararParlamentares({ data: { casa: "camara", ano, ids: [id] } }), staleTime: 3600_000 });
+  const pf = al.data?.perfis[0];
+  const cartoes = pf ? [
+    { rotulo: "Segue o próprio partido", pct: pf.fidelidade, base: null as number | null },
+    { rotulo: "Vota como o governo orienta", pct: pf.governo, base: pf.comGoverno },
+    { rotulo: "Vota como a oposição orienta", pct: pf.oposicao, base: pf.comOposicao },
+  ].filter((c) => c.pct != null) : [];
   return (
     <>
+      {cartoes.length > 0 && (
+        <section className="mb-6" aria-label={`Alinhamento nas votações de ${ano}`}>
+          <p className="label-caps flex flex-wrap items-center gap-2">Alinhamento no plenário em {ano} <Selo tipo="calculo" explica="Usamos as votações nominais do plenário no ano e só os votos Sim ou Não. 'Segue o partido' compara o voto com o da maioria da bancada. 'Governo' e 'oposição' comparam o voto com a orientação oficial que cada liderança registrou na votação; quando a liderança liberou a bancada, obstruiu ou não orientou, a votação fica de fora. Ausências e abstenções também não contam." /></p>
+          <ul className="mt-2 grid gap-3 sm:grid-cols-3">
+            {cartoes.map((c) => (
+              <li key={c.rotulo} className="border bg-card p-3">
+                <p className="text-sm text-muted-foreground">{c.rotulo}</p>
+                <p className="text-2xl font-bold">{c.pct}%</p>
+                <div className="mt-1 h-1.5 bg-secondary"><div className="h-full bg-primary" style={{ width: `${c.pct}%` }} /></div>
+                {c.base != null && <p className="mt-1 text-xs text-muted-foreground">em {c.base} votações com orientação Sim ou Não</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <PainelVotos carregando={r.isLoading} erro={r.isError ? "Não foi possível ler o arquivo de votações agora." : undefined} embutido
         votos={(r.data?.votos ?? []).map((v) => ({ data: v.data, voto: v.voto, titulo: `${v.orgao} · ${v.proposicao || "Votação"}`, descricao: v.descricao, aprovada: v.aprovada, url: `https://dadosabertos.camara.leg.br/api/v2/votacoes/${v.idVotacao}` }))}
         extra={<div className="text-xs">Ano<br /><Escolha className="h-9 w-28 py-1 text-sm" rotulo="Ano" value={String(ano)} onChange={(v) => setAno(Number(v))} opcoes={[0, 1, 2, 3].map((k) => ({ v: String(atual - k), l: String(atual - k) }))} /></div>} />

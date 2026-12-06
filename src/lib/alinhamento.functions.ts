@@ -4,7 +4,7 @@ import type { Fonte } from "./fontes.functions";
 const fonte = (orgao: string, url: string): Fonte => ({ orgao, url, coletadoEm: new Date().toISOString() });
 const valAno = (a: unknown) => { const n = Number(a); if (!Number.isInteger(n) || n < 2019 || n > 2100) throw new Error("ano inválido"); return n; };
 const valCasa = (c: unknown) => (c === "senado" ? "senado" : "camara") as "camara" | "senado";
-const nomeFonte = (casa: string, u: string) => `${casa === "camara" ? "Câmara" : "Senado"} — ${u.includes("votacoesVotos") ? "votos (arquivo)" : u.includes("votacoesProposicoes") ? "projetos de cada votação (arquivo)" : u.includes("votacoes-") ? "votações (arquivo)" : "votações"}`;
+const nomeFonte = (casa: string, u: string) => `${casa === "camara" ? "Câmara" : "Senado"} — ${u.includes("votacoesOrientacoes") ? "orientações das bancadas (arquivo)" : u.includes("votacoesVotos") ? "votos (arquivo)" : u.includes("votacoesProposicoes") ? "projetos de cada votação (arquivo)" : u.includes("votacoes-") ? "votações (arquivo)" : "votações"}`;
 
 export const compararParlamentares = createServerFn({ method: "GET" })
   .inputValidator((d: { casa: string; ano: number; ids: string[] }) => {
@@ -14,22 +14,26 @@ export const compararParlamentares = createServerFn({ method: "GET" })
   })
   .handler(async ({ data }) => {
     const { base, posicao, oQueSeDecidia } = await import("./alinhamento.server");
+    const { seguiuOrientacao, taxaOrientacao } = await import("./filtros-votacao");
     const b = await base(data.casa, data.ano);
     const perfis = data.ids.map((id) => {
       const p = b.parl.get(id);
-      let total = 0, sim = 0, nao = 0, outros = 0, fiel = 0, comPartido = 0;
+      let total = 0, sim = 0, nao = 0, outros = 0, fiel = 0, comPartido = 0, gov = 0, comGov = 0, opo = 0, comOpo = 0;
       for (const [vid, m] of b.votos) {
         const v = m.get(id); if (!v) continue;
         total++; const pos = posicao(v[0]);
         if (pos === "Sim") sim++; else if (pos === "Não") nao++; else outros++;
         if (!pos) continue;
+        const o = b.orient.get(vid);
+        const sg = seguiuOrientacao(v[0], o?.gov); if (sg != null) { comGov++; if (sg) gov++; }
+        const so = seguiuOrientacao(v[0], o?.opo); if (so != null) { comOpo++; if (so) opo++; }
         let s = 0, n = 0;
         for (const [pid, w] of m) if (pid !== id && w[1] === v[1]) { if (w[0] === "Sim") s++; else if (w[0] === "Não") n++; }
         if (s === n) continue;
         comPartido++; if ((s > n ? "Sim" : "Não") === pos) fiel++;
-        void vid;
       }
-      return { id, nome: p?.nome ?? "", partido: p?.partido ?? "", uf: p?.uf ?? "", total, sim, nao, outros, fidelidade: comPartido ? Math.round((fiel / comPartido) * 100) : null, totalVotacoes: b.votacoes.size };
+      return { id, nome: p?.nome ?? "", partido: p?.partido ?? "", uf: p?.uf ?? "", total, sim, nao, outros, fidelidade: comPartido ? Math.round((fiel / comPartido) * 100) : null, totalVotacoes: b.votacoes.size,
+        governo: taxaOrientacao(gov, comGov), comGoverno: comGov, oposicao: taxaOrientacao(opo, comOpo), comOposicao: comOpo };
     });
     const pares: { a: string; b: string; comum: number; iguais: number }[] = [];
     for (let i = 0; i < data.ids.length; i++) for (let j = i + 1; j < data.ids.length; j++) {

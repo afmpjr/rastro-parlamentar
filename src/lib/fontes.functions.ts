@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { jsonComPrazo } from "./prazo";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -8,11 +9,7 @@ export type Parlamentar = {
   id: string; casa: "camara" | "senado"; nome: string; partido: string; uf: string; foto: string;
 };
 
-async function getJson(url: string) {
-  const r = await fetch(url, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(`Fonte respondeu ${r.status}`);
-  return r.json() as Promise<any>;
-}
+const getJson = (url: string) => jsonComPrazo(url);
 const fonte = (orgao: string, url: string): Fonte => ({ orgao, url, coletadoEm: new Date().toISOString() });
 
 export const listarParlamentares = createServerFn({ method: "GET" }).handler(async () => {
