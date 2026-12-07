@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { estadoEmendas } from "./filtros-emendas";
 import type { Fonte } from "./fontes.functions";
 
 export type FiltroEmendas = { ano: number; uf: string; municipio: string; autor: string };
@@ -6,7 +7,7 @@ type Grupo = { nome: string; empenhado: number; pago: number; qtd: number };
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
 
 export const buscarEmendas = createServerFn({ method: "GET" })
-  .inputValidator((d: FiltroEmendas) => ({ ano: Number(d.ano) || 0, uf: String(d.uf ?? "").slice(0, 40), municipio: String(d.municipio ?? "").slice(0, 80), autor: String(d.autor ?? "").slice(0, 80) }))
+  .inputValidator((d: FiltroEmendas) => ({ ano: Number(d.ano) || 0, uf: estadoEmendas(String(d.uf ?? "").slice(0, 40)), municipio: String(d.municipio ?? "").slice(0, 80), autor: String(d.autor ?? "").slice(0, 80) }))
   .handler(async ({ data }) => {
     const { bancoPublico } = await import("./dados.server");
     const { URL_EMENDAS } = await import("./emendas.server");
@@ -41,9 +42,16 @@ export const buscarEmendas = createServerFn({ method: "GET" })
     // Anos em que a cidade recebeu algo (para orientar quando o ano escolhido vem zerado).
     let anosCidade: { ano: number; empenhado: number }[] = [];
     if (pm && Number(res.qtd) === 0) {
-      const { data: ac } = await db.from("emendas").select("ano,municipio,empenhado").ilike("municipio", `%${data.municipio.trim()}%`).limit(5000);
       const m = new Map<number, number>();
-      for (const l of ac ?? []) if (norm(l.municipio).includes(pm)) m.set(l.ano, (m.get(l.ano) ?? 0) + Number(l.empenhado));
+      for (let de = 0; ; de += 1000) {
+        let consulta = db.from("emendas").select("ano,municipio,empenhado").ilike("municipio", `%${data.municipio.trim()}%`).order("ano").order("id").range(de, de + 999);
+        if (data.uf) consulta = consulta.eq("uf", data.uf);
+        if (data.autor) consulta = consulta.ilike("autor", `%${data.autor.trim()}%`);
+        const { data: ac, error: erroAnos } = await consulta;
+        if (erroAnos) { console.error("Falha ao consultar anos de emendas", erroAnos); throw new Error("Fonte oficial indisponível"); }
+        for (const l of ac ?? []) if (norm(l.municipio).includes(pm)) m.set(l.ano, (m.get(l.ano) ?? 0) + Number(l.empenhado));
+        if (!ac || ac.length < 1000) break;
+      }
       anosCidade = [...m].map(([ano, empenhado]) => ({ ano, empenhado })).sort((a, b) => b.ano - a.ano);
     }
     const fontes: Fonte[] = [{ orgao: "Portal da Transparência (CGU) · emendas parlamentares", url: URL_EMENDAS, coletadoEm: coleta?.concluido_em ?? new Date().toISOString() }];

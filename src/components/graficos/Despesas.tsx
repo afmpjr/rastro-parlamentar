@@ -7,6 +7,7 @@ import { Selo } from "@/components/Fontes";
 import { FiltrosAtivos } from "@/components/FiltrosAtivos";
 import { contemTermos } from "@/lib/filtros-votacao";
 import { agruparFornecedores, chaveFornecedor } from "@/lib/fornecedores";
+import { Button } from "@/components/ui/button";
 import { Segmentos } from "@/components/Controles";
 
 export type Desp = { data: string; ano: number; mes: number; tipo: string; fornecedor: string; cnpjCpf: string; valor: number; doc?: string | null };
@@ -76,7 +77,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
   const fornecedores = useMemo(() => agruparFornecedores(daCat), [daCat]);
   const notas = useMemo(() => [...filtradas].sort((a, b) => (ordem === "maior" ? b.valor - a.valor : 0) || b.data.localeCompare(a.data) || b.ano - a.ano || b.mes - a.mes), [filtradas, ordem]);
 
-  const btn = (ativo: boolean) => `inline-flex items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors ${ativo ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const btn = (ativo: boolean) => `inline-flex h-auto items-center gap-1.5 rounded-none border px-3 py-1.5 text-sm transition-colors ${ativo ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
 
   return (
     <section className={embutido ? "min-w-0" : "mt-12"}>
@@ -85,12 +86,12 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="label-caps mr-1">Agrupar por</span>
           {ESCALAS.map(({ v, rotulo, Icone }) => (
-            <button key={v} type="button" className={btn(escala === v)} onClick={() => setEscala(v)}><Icone className="h-4 w-4" aria-hidden />{rotulo}</button>
+            <Button variant="ghost" key={v} type="button" className={btn(escala === v)} onClick={() => setEscala(v)}><Icone className="h-4 w-4" aria-hidden />{rotulo}</Button>
           ))}
           {escala !== "ano" && (<>
             <span className="label-caps ml-4 mr-1">Ano</span>
-            {anos.map((a) => <button key={a} type="button" className={btn(ano === a)} onClick={() => setAno(a)}>{a}</button>)}
-            <button type="button" className={btn(ano === "todos")} onClick={() => setAno("todos")}>Todos</button>
+            {anos.map((a) => <Button variant="ghost" key={a} type="button" className={btn(ano === a)} onClick={() => setAno(a)}>{a}</Button>)}
+            <Button variant="ghost" type="button" className={btn(ano === "todos")} onClick={() => setAno("todos")}>Todos</Button>
           </>)}
         </div>
         <label className="relative mt-4 flex max-w-xl items-center">
@@ -104,7 +105,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
           ...(forn ? [{ rotulo: `Fornecedor: ${forn.nome}`, aoRemover: () => setForn(null) }] : []),
         ]} />
         {busca.trim() && doAno.length === 0 && <p className="mt-3 inline-flex items-center gap-2 text-sm text-muted-foreground"><Tags className="h-4 w-4" aria-hidden />Nenhuma nota com “{busca.trim()}” no período escolhido.</p>}
-        <p className="label-caps mt-4">{filtradas.length} notas · total {brl(total)} <Selo tipo="calculo" explica="Somamos o valor reembolsado de cada nota do arquivo oficial que passa pelos filtros escolhidos nesta tela (ano, mês, categoria ou busca por fornecedor). A fonte publica as notas uma a uma, não o total." /></p>
+        <p className="label-caps mt-4">{filtradas.length} notas · total {brl(total)} <Selo tipo="calculo" explica="Somamos o valor líquido reembolsado (incluindo eventuais estornos) de cada nota do arquivo oficial que passa pelos filtros escolhidos nesta tela (ano, mês, categoria ou busca por fornecedor). A fonte publica as notas uma a uma, não o total." /></p>
         <div className="mt-2 h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={serie} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
@@ -124,24 +125,24 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
               const Icone = iconeCategoria(t);
               return (
                 <li key={t}>
-                  <button type="button" onClick={() => setCat(cat === t ? null : t)} className={`w-full p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
+                  <Button variant="ghost" type="button" onClick={() => setCat(cat === t ? null : t)} className={`h-auto w-full whitespace-normal rounded-none p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
                     <div className="flex items-start justify-between gap-3 text-sm">
                       <span className="inline-flex items-start gap-2"><Icone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t}</span>
                       <span className="whitespace-nowrap font-medium">{brl(v)} <span className="text-muted-foreground">· {((v / (totalAno || 1)) * 100).toFixed(1)}%</span></span>
                     </div>
                     <div className="mt-1 h-2 bg-secondary"><div className="h-2 bg-primary" style={{ width: `${(v / (porCat[0]?.[1] ?? 1)) * 100}%` }} /></div>
-                  </button>
+                  </Button>
                 </li>);
             })}</ul>
           </div>
           <div>
-            <p className="label-caps">Quem mais recebeu · clique para ver as notas <Selo tipo="calculo" explica="Juntamos as notas pelo CNPJ ou CPF do fornecedor (pelo nome, quando a fonte não informa o documento) dentro do filtro atual e somamos os valores. O percentual é a fatia de cada fornecedor nesse total. Mostramos os 10 maiores." /></p>
+            <p className="label-caps">Quem mais recebeu · clique para ver as notas <Selo tipo="calculo" explica="Juntamos as notas pelo CNPJ ou CPF do fornecedor (pelo nome, quando a fonte não informa o documento) dentro do filtro atual e somamos os valores. O percentual é a fatia de cada fornecedor no total líquido, incluindo os estornos (valores negativos) que a fonte publicou. Se o total líquido não for positivo, não calculamos percentual. Mostramos os 10 maiores." /></p>
             <ol className="mt-3 space-y-1 text-sm">{fornecedores.slice(0, 10).map((f) => (
               <li key={f.chave}>
-                <button type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
-                  <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{f.cnpjCpf || "documento não informado"} · {f.notas} {f.notas === 1 ? "nota" : "notas"}</span></span>
-                  <span className="whitespace-nowrap text-right font-medium">{brl(f.total)}<span className="block text-xs font-normal text-muted-foreground">{f.parte.toFixed(1).replace(".", ",")}% do total</span></span>
-                </button>
+                <Button variant="ghost" type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid h-auto w-full whitespace-normal rounded-none grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
+                  <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{f.cnpjCpf || "documento não informado"} · {f.notas} {f.notas === 1 ? "nota" : "notas"}{f.estornos > 0 && ` · estornos ${brl(f.estornos)}`}</span></span>
+                  <span className="whitespace-nowrap text-right font-medium">{brl(f.total)}<span className="block text-xs font-normal text-muted-foreground">{f.parte == null ? "saldo não positivo" : `${f.parte.toFixed(1).replace(".", ",")}% do total líquido`}</span></span>
+                </Button>
               </li>))}</ol>
             {fornecedores.length > 10 && <p className="mt-2 text-xs text-muted-foreground">{fornecedores.length} fornecedores no filtro atual; aparecem os 10 maiores.</p>}
             <p className="mt-2 text-xs text-muted-foreground">Fornecedor recorrente não indica irregularidade.</p>
@@ -157,7 +158,9 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
               <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 py-2 text-sm">
                 <div className="min-w-0">
                   <p className="break-words font-medium">{d.fornecedor || "Fornecedor não informado"}</p>
-                  <p className="text-xs text-muted-foreground">{d.data ? d.data.slice(0, 10).split("-").reverse().join("/") : `${MESES[d.mes - 1] ?? ""}/${d.ano}`} · {d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p>
+                  <p className="text-xs text-muted-foreground">{d.data ? d.data.slice(0, 10).split("-").reverse().join("/") : `${MESES[d.mes - 1] ?? ""}/${d.ano}`}</p>
+                  <p className="hidden break-words text-xs text-muted-foreground md:block">{d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p>
+                  <details className="mt-1 text-xs md:hidden"><summary className="cursor-pointer font-medium text-primary">Detalhes da nota</summary><p className="mt-1 break-words text-muted-foreground">{d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p></details>
                 </div>
                 <div className="text-right">
                   <p className="whitespace-nowrap font-medium tabular-nums">{brl(d.valor)}</p>
@@ -167,8 +170,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             ))}
             {notas.length === 0 && <li className="py-3 text-sm text-muted-foreground">Nenhuma nota com esses filtros.</li>}
           </ul>
-          {notas.length > n && <button type="button" className="mt-2 border border-foreground px-3 py-1 text-sm" onClick={() => setN(n + 20)}>Mostrar mais ({notas.length - n} restantes)</button>}
-          </div>
+          {notas.length > n && <Button variant="ghost" type="button" className="mt-2 h-auto rounded-none border border-foreground px-3 py-1 text-sm" onClick={() => setN(n + 20)}>Mostrar mais ({notas.length - n} restantes)</Button>}
         </div>
       </>)}
     </section>

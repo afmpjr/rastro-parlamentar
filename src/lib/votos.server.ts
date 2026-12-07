@@ -4,7 +4,7 @@ export const urlVotos = (ano: number) => `${BASE}/votacoesVotos/csv/votacoesVoto
 export const urlVotacoes = (ano: number) => `${BASE}/votacoes/csv/votacoes-${ano}.csv`;
 
 async function* linhas(url: string) {
-  const r = await fetch(url);
+  const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!r.ok || !r.body) throw new Error(`Arquivo respondeu ${r.status}`);
   const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";

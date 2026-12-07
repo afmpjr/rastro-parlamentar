@@ -4,15 +4,17 @@ import { jsonComPrazo } from "./prazo";
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
 
-export type Fonte = { orgao: string; url: string; coletadoEm: string };
+export type Fonte = { orgao: string; url: string; coletadoEm: string; cacheAntigo?: boolean };
 export type Parlamentar = {
   id: string; casa: "camara" | "senado"; nome: string; partido: string; uf: string; foto: string;
 };
 
 const getJson = (url: string) => jsonComPrazo(url);
-const fonte = (orgao: string, url: string): Fonte => ({ orgao, url, coletadoEm: new Date().toISOString() });
+const fonte = (orgao: string, url: string, coletadoEm = new Date().toISOString()): Fonte => ({ orgao, url, coletadoEm });
 
 export const listarParlamentares = createServerFn({ method: "GET" }).handler(async () => {
+    const { respostaComCache } = await import("./cache-fontes.server");
+    return respostaComCache("parlamentares", async () => {
   const uDep = `${CAMARA}/deputados?itens=1000&ordem=ASC&ordenarPor=nome`;
   const uSen = `${SENADO}/senador/lista/atual.json`;
   const [dep, sen] = await Promise.allSettled([getJson(uDep), getJson(uSen)]);
@@ -27,8 +29,10 @@ export const listarParlamentares = createServerFn({ method: "GET" }).handler(asy
       lista.push({ id: i.CodigoParlamentar, casa: "senado", nome: i.NomeParlamentar, partido: i.SiglaPartidoParlamentar ?? "—", uf: i.UfParlamentar ?? "—", foto: (i.UrlFotoParlamentar ?? "").replace("http://", "https://") });
     }
   else erros.push("Senado indisponível");
+  if (lista.length === 0) throw new Error("Fonte oficial indisponível");
   lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   return { lista, erros, fontes: [fonte("Câmara dos Deputados — Dados Abertos", uDep), fonte("Senado Federal — Dados Abertos", uSen)] };
+    });
 });
 
 export const detalheDeputado = createServerFn({ method: "GET" })
@@ -37,6 +41,8 @@ export const detalheDeputado = createServerFn({ method: "GET" })
     return d;
   })
   .handler(async ({ data }) => {
+    const { respostaComCache } = await import("./cache-fontes.server");
+    return respostaComCache(`deputado:${data.id}:${new Date().getFullYear()}`, async () => {
     const uDet = `${CAMARA}/deputados/${data.id}`;
     const ano = new Date().getFullYear();
     const uProp = `${CAMARA}/proposicoes?idDeputadoAutor=${data.id}&itens=100&ordem=DESC&ordenarPor=id`;
@@ -44,7 +50,7 @@ export const detalheDeputado = createServerFn({ method: "GET" })
     const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
     const uEv = `${CAMARA}/deputados/${data.id}/eventos?dataInicio=${umAno}&dataFim=${hoje}&itens=100&ordem=ASC&ordenarPor=dataHoraInicio`;
     const det = await getJson(uDet);
-    const { despesasDoArquivo, urlArquivoCeap } = await import("./ceap.server");
+    const { despesasDoArquivo, urlArquivoCeap, coletaDoArquivo } = await import("./ceap.server");
     const eventos = async () => {
       const out: { id: number; data: string; hora: string; tipo: string; descricao: string; local: string; situacao: string; orgao: string }[] = [];
       for (let pg = 1; pg <= 8; pg++) {
@@ -73,8 +79,9 @@ export const detalheDeputado = createServerFn({ method: "GET" })
       despesasArquivo: urlArquivoCeap(ano),
       proposicoes,
       eventos: ev.status === "fulfilled" ? ev.value : [],
-      fontes: [fonte("Câmara — perfil", uDet), fonte(`Câmara — arquivo anual CEAP ${ano}`, urlArquivoCeap(ano)), fonte(`Câmara — arquivo anual CEAP ${ano - 1}`, urlArquivoCeap(ano - 1)), fonte("Câmara — proposições", uProp), fonte("Câmara — eventos (agenda)", uEv)],
+      fontes: [fonte("Câmara — perfil", uDet), fonte(`Câmara — arquivo anual CEAP ${ano}`, urlArquivoCeap(ano), coletaDoArquivo(ano, data.id)), fonte(`Câmara — arquivo anual CEAP ${ano - 1}`, urlArquivoCeap(ano - 1), coletaDoArquivo(ano - 1, data.id)), fonte("Câmara — proposições", uProp), fonte("Câmara — eventos (agenda)", uEv)],
     };
+    });
   });
 
 const CEAPS = "https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/despesas_ceaps";
@@ -93,6 +100,8 @@ export const detalheSenador = createServerFn({ method: "GET" })
     return d;
   })
   .handler(async ({ data }) => {
+    const { respostaComCache } = await import("./cache-fontes.server");
+    return respostaComCache(`senador:${data.id}:${new Date().getFullYear()}`, async () => {
     const uDet = `${SENADO}/senador/${data.id}.json`;
     const uMand = `${SENADO}/senador/${data.id}/mandatos.json`;
     const det = await getJson(uDet);
@@ -150,8 +159,9 @@ export const detalheSenador = createServerFn({ method: "GET" })
         municipioNascimento: db.Naturalidade ?? null, pagina: i.UrlPaginaParlamentar,
       },
       mandatos,
-      fontes: [fonte("Senado — perfil", uDet), fonte("Senado — mandatos", uMand), fonte("Senado — comissões", uCom), fonte("Senado — votações", uVot), fonte("Senado — autorias", uAut), fonte(`Senado — despesas CEAPS ${anoAtual}`, `${CEAPS}/${anoAtual}`), fonte(`Senado — despesas CEAPS ${anoAtual - 1}`, `${CEAPS}/${anoAtual - 1}`)],
+      fontes: [fonte("Senado — perfil", uDet), fonte("Senado — mandatos", uMand), fonte("Senado — comissões", uCom), fonte("Senado — votações", uVot), fonte("Senado — autorias", uAut), fonte(`Senado — despesas CEAPS ${anoAtual}`, `${CEAPS}/${anoAtual}`, new Date(cacheCeaps.get(anoAtual)?.t ?? Date.now()).toISOString()), fonte(`Senado — despesas CEAPS ${anoAtual - 1}`, `${CEAPS}/${anoAtual - 1}`, new Date(cacheCeaps.get(anoAtual - 1)?.t ?? Date.now()).toISOString())],
     };
+    });
   });
 
 export const votosDeputado = createServerFn({ method: "GET" })
@@ -186,7 +196,7 @@ export const situacaoProposicoes = createServerFn({ method: "GET" })
         } catch (e) { console.error("situacao", id, e); }
       }
     };
-    await Promise.all(Array.from({ length: 8 }, worker));
+    await Promise.all(Array.from({ length: 6 }, worker));
     return { situacoes: out, fonte: fonte("Câmara — proposições (detalhe)", `${CAMARA}/proposicoes/{id}`) };
   });
 
@@ -195,11 +205,12 @@ let cachePartidos: { t: number; v: { sigla: string; id: number; nome: string; lo
 async function partidosCamara() {
   if (cachePartidos && Date.now() - cachePartidos.t < 3600_000) return cachePartidos.v;
   const lista = (await getJson(`${CAMARA}/partidos?itens=100&ordem=ASC&ordenarPor=sigla`)).dados as any[];
-  const v = await Promise.all(lista.map(async (p) => {
+  const v: { sigla: string; id: number; nome: string; logo: string }[] = [];
+  for (let inicio = 0; inicio < lista.length; inicio += 6) v.push(...await Promise.all(lista.slice(inicio, inicio + 6).map(async (p) => {
     let logo = "";
     try { logo = (await getJson(`${CAMARA}/partidos/${p.id}`)).dados?.urlLogo ?? ""; } catch { /* sem logo */ }
     return { sigla: String(p.sigla), id: Number(p.id), nome: String(p.nome), logo };
-  }));
+  })));
   cachePartidos = { t: Date.now(), v };
   return v;
 }

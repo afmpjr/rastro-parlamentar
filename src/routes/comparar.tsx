@@ -7,6 +7,7 @@ import { GitCompare, X, Plus, Search } from "lucide-react";
 import { parlamentaresQuery } from "@/lib/parlamentares-query";
 import { compararParlamentares } from "@/lib/alinhamento.functions";
 import { Fontes, Selo } from "@/components/Fontes";
+import { Button } from "@/components/ui/button";
 import { Escolha } from "@/components/Escolha";
 import { Marcar, Segmentos } from "@/components/Controles";
 import { foto } from "@/lib/foto";
@@ -39,7 +40,7 @@ function Slot({ opcoes, onPick, rotulo, lado }: { opcoes: { id: string; nome: st
     <div className="relative">
       <div className="flex aspect-[3/4] w-full items-center justify-center border-2 border-dashed border-border text-muted-foreground"><Plus className="h-8 w-8" aria-hidden /></div>
       <input className={`${campo} mt-2 w-full`} placeholder={rotulo} value={b} onChange={(e) => setB(e.target.value)} aria-label={rotulo} />
-      {sug.length > 0 && <ul className={`absolute z-10 mt-1 w-full min-w-56 border border-border bg-card shadow ${lado}`}>{sug.map((p) => <li key={p.id}><button className="w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { onPick(p.id); setB(""); }}>{p.nome} <span className="text-muted-foreground">({p.partido}-{p.uf})</span></button></li>)}</ul>}
+      {sug.length > 0 && <ul className={`absolute z-10 mt-1 w-full min-w-56 border border-border bg-card shadow ${lado}`}>{sug.map((p) => <li key={p.id}><Button variant="ghost" className="h-auto w-full justify-start whitespace-normal rounded-none px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { onPick(p.id); setB(""); }}>{p.nome} <span className="text-muted-foreground">({p.partido}-{p.uf})</span></Button></li>)}</ul>}
     </div>
   );
 }
@@ -72,7 +73,7 @@ function Comparar() {
   const ROT = { votou: "votou", Sim: "votou Sim", "Não": "votou Não", outros: "registrou outro voto" } as const;
   const contador = (tipo: keyof typeof ROT, f: (p: NonNullable<ReturnType<typeof perfil>>) => string) => (id: string) => {
     const t = val(id, f); if (!perfil(id) || ids.length < 1 || t === "0") return t;
-    return <button className="font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); irParaTabela(); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</button>;
+    return <Button variant="ghost" className="h-auto whitespace-normal rounded-none p-0 font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); irParaTabela(); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</Button>;
   };
   const secoes: { titulo: string; linhas: Linha[]; explica?: string }[] = [
     { titulo: "Perfil", linhas: [
@@ -115,7 +116,7 @@ function Comparar() {
   const cols = "grid grid-cols-[5.25rem_repeat(3,minmax(0,1fr))] gap-x-2 sm:grid-cols-[8rem_repeat(3,minmax(0,1fr))] sm:gap-x-3 md:grid-cols-[11rem_repeat(3,minmax(0,1fr))]";
   return (
     <div>
-      <h1 className="flex items-center gap-3 text-4xl font-bold"><GitCompare className="h-8 w-8 text-primary" aria-hidden />Comparar parlamentares</h1>
+      <h1 className="flex items-start gap-3 text-3xl sm:text-4xl font-bold"><GitCompare className="h-8 w-8 text-primary" aria-hidden />Comparar parlamentares</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">Coloque até três parlamentares da mesma casa lado a lado. Os números de votação consideram as votações nominais do plenário no ano escolhido.</p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Escolha className="w-40" rotulo="Casa" value={s.casa} onChange={(v) => nav({ search: { casa: v, ano: s.ano, ids: "" } })} opcoes={[{ v: "camara", l: "Câmara" }, { v: "senado", l: "Senado" }]} />
@@ -129,8 +130,8 @@ function Comparar() {
             <div />
             {slots.map((id, i) => id ? (
               <div key={id} className="relative">
-                <button onClick={() => setIds(ids.filter((x) => x !== id))} aria-label={`Remover ${nome(id)}`} className="absolute right-1 top-1 bg-background/90 p-1"><X className="h-4 w-4" aria-hidden /></button>
-                {info(id)?.foto ? <img src={foto(info(id)!.foto)} alt="" className="aspect-[3/4] w-full border border-border object-cover" /> : <div className="aspect-[3/4] w-full bg-muted" />}
+                <Button variant="ghost" onClick={() => setIds(ids.filter((x) => x !== id))} aria-label={`Remover ${nome(id)}`} className="absolute right-1 top-1 h-auto rounded-none bg-background/90 p-1"><X className="h-4 w-4" aria-hidden /></Button>
+                {info(id)?.foto ? <img src={foto(info(id)?.foto ?? "")} alt="" className="aspect-[3/4] w-full border border-border object-cover" /> : <div className="aspect-[3/4] w-full bg-muted" />}
                 {s.casa === "camara" ? <Link to="/deputado/$id" params={{ id }} className="mt-2 block break-words text-sm font-bold underline sm:text-base">{nome(id)}</Link> : <Link to="/senador/$id" params={{ id }} className="mt-2 block break-words text-sm font-bold underline sm:text-base">{nome(id)}</Link>}
               </div>
             ) : <Slot key={`v${i}`} lado={i === 2 ? "right-0" : i === 1 ? "left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0" : "left-0"} opcoes={livres} onPick={(n) => setIds([...ids, n])} rotulo={ids.length ? "Comparar com…" : "Buscar parlamentar"} />)}
@@ -141,7 +142,7 @@ function Comparar() {
               {sec.linhas.map((l) => { const vs = slots.map((id) => l.v(id)); const cheios = vs.filter(Boolean); const difere = dif && cheios.length > 1 && new Set(cheios).size > 1; return (
                 <div key={l.rotulo} className={`${cols} border-t border-border py-2 text-sm ${difere ? "bg-highlight/40" : ""}`}>
                   <div className="break-words text-xs font-semibold text-muted-foreground sm:text-sm">{l.rotulo}</div>
-                  {vs.map((x, i) => <div key={i} className="min-w-0 break-words">{l.r ? l.r(slots[i]!) : x}</div>)}
+                  {vs.map((x, i) => <div key={i} className="min-w-0 break-words">{l.r ? l.r(slots[i] ?? "") : x}</div>)}
                 </div>); })}
             </div>
           ))}
@@ -157,7 +158,7 @@ function Comparar() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold">{nome(a)} <span className="text-muted-foreground">e</span> {nome(b)}</span><span className="text-2xl font-bold">{carregando ? "…" : pc == null ? "—" : `${pc}%`}</span></div>
                 <div className="mt-2 h-2 w-full bg-muted"><div className="h-2 bg-primary" style={{ width: `${pc ?? 0}%` }} /></div>
                 <p className="mt-1 text-sm text-muted-foreground">{carregando ? "Calculando…" : !p || !p.comum ? "Nenhuma votação em que os dois tenham votado Sim ou Não." : `Votaram igual em ${p.iguais} de ${p.comum} votações em que ambos votaram Sim ou Não; divergiram em ${p.comum - p.iguais}.`}</p>
-                {p && p.comum > p.iguais && r.data && <button type="button" className="mt-2 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => { setDupla([a, b]); setModo("todas"); setFiltro(null); irParaTabela(); }}>Ver as {p.comum - p.iguais} votações em que divergiram ↓</button>}
+                {p && p.comum > p.iguais && r.data && <Button variant="ghost" type="button" className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => { setDupla([a, b]); setModo("todas"); setFiltro(null); irParaTabela(); }}>Ver as {p.comum - p.iguais} votações em que divergiram ↓</Button>}
               </li>); })}
           </ul>
         </section>
@@ -180,7 +181,7 @@ function Comparar() {
             <Selo tipo="calculo" explica="'Mérito' é quando se vota o conteúdo do texto (o projeto, um substitutivo, uma emenda ou o parecer). 'Urgências e procedimentos' decidem o rito: pedido de urgência, retirada de pauta, adiamento ou recurso. A classificação usa palavras da descrição oficial de cada votação. 'Com ausência' mostra votações em que algum dos parlamentares comparados não aparece na lista oficial de votos." />
           </div>
           <FiltrosAtivos chips={chips} aoLimpar={limparTabela} />
-          <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">Mostrando <b className="text-foreground">{vots.length}</b> de {todas.length} votações{chips.length === 1 && <> · <button type="button" className="font-semibold underline" onClick={limparTabela}>Limpar</button></>}</p>
+          <p className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm text-muted-foreground" aria-live="polite">Mostrando <b className="text-foreground">{vots.length}</b> de {todas.length} votações{chips.length === 1 && <> · <Button variant="ghost" type="button" className="h-auto rounded-none p-0 font-semibold underline" onClick={limparTabela}>Limpar</Button></>}</p>
           <ul className="mt-2 divide-y divide-border md:hidden">
             {vots.slice(0, 200).map((v) => (
               <li key={v.id} className={`py-3 text-sm ${v.diverge ? "bg-highlight/25 px-2" : ""}`}>
@@ -188,7 +189,7 @@ function Comparar() {
                 {v.idProp ? <Link to="/proposicao/$casa/$id" params={{ casa: s.casa, id: v.idProp }} className="font-bold underline">{v.identificacao || "Ver proposição"}</Link> : <span className="font-bold">{v.identificacao}</span>}
                 {v.ementa && <p className="line-clamp-2">{v.ementa}</p>}
                 {v.decidia && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-primary">Em votação: {v.decidia}</p>}
-                <p className="text-xs text-muted-foreground">{v.descricao}</p>
+                <details className="mt-1 text-xs"><summary className="cursor-pointer text-primary">Detalhes da votação</summary><p className="text-muted-foreground">{v.descricao}</p></details>
                 <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">
                   {v.votos.map((x, i) => { const rv = rotuloVoto(x); return (
                     <div key={i} className="contents"><dt className="min-w-0 truncate text-muted-foreground">{r.data.perfis[i]?.nome}</dt><dd className={corVoto(x)}>{rv || "—"}</dd></div>); })}
@@ -219,8 +220,8 @@ function Comparar() {
               </tbody>
             </table>
           </div>
-          {vots.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma votação com esses filtros. <button type="button" className="font-semibold underline" onClick={limparTabela}>Limpar filtros</button></p>}
-          {vots.length > 200 && <p className="mt-2 text-sm text-muted-foreground">Mostrando as 200 mais recentes.</p>}
+          {vots.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma votação com esses filtros. <Button variant="ghost" type="button" className="h-auto rounded-none p-0 font-semibold underline" onClick={limparTabela}>Limpar filtros</Button></p>}
+          {vots.length > 200 && <p className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm text-muted-foreground">Mostrando as 200 mais recentes.</p>}
         </section>
       )}
       {r.data && <Fontes fontes={r.data.fontes} />}

@@ -148,7 +148,7 @@ export function MetricasResumo({ itens }: {
     valor: string;
     icone: IconeMetrica;
     tipo: "oficial" | "calculo";
-    fonte?: string;
+    fonte?: string | undefined;
     explica?: string | undefined;
   }[];
 }) {
@@ -273,7 +273,7 @@ export function ProposicoesRecentes({ proposicoes, aoVerTodas }: {
   );
 }
 
-export function TituloSecao({ icone: Icone = BarChart3, titulo, fonte }: { icone?: typeof BarChart3; titulo: string; fonte?: string }) {
+export function TituloSecao({ icone: Icone = BarChart3, titulo, fonte }: { icone?: typeof BarChart3; titulo: string; fonte?: string | undefined }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b pb-3">
       <Icone className="h-5 w-5 text-primary" aria-hidden />

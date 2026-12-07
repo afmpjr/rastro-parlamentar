@@ -19,8 +19,12 @@ describe("Fornecedores da cota parlamentar", () => {
     ]);
     expect(g.map((x) => x.nome)).toEqual(["B", "A"]);
   });
+  it("mantém estornos no valor líquido sem inventar percentual quando o saldo é zero", () => {
+    const g = agruparFornecedores([{ fornecedor: "A", cnpjCpf: "1", valor: 100 }, { fornecedor: "A", cnpjCpf: "1", valor: -100 }]);
+    expect(g[0]).toMatchObject({ total: 0, estornos: 100, notas: 2, parte: null });
+  });
   it("lista vazia não divide por zero", () => {
     expect(agruparFornecedores([])).toEqual([]);
-    expect(agruparFornecedores([{ fornecedor: "A", cnpjCpf: "1", valor: 0 }])[0]?.parte).toBe(0);
+    expect(agruparFornecedores([{ fornecedor: "A", cnpjCpf: "1", valor: 0 }])[0]?.parte).toBeNull();
   });
 });

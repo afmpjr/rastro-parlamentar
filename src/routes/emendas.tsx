@@ -10,6 +10,7 @@ import { brl, NOMES_UF } from "@/lib/ufs";
 import { Button } from "@/components/ui/button";
 import { BarraPagamento, ResumoDinheiro, GuiaFiscalizacao } from "@/components/GuiaFiscalizacao";
 import { FiltrosAtivos } from "@/components/FiltrosAtivos";
+import { estadoEmendas } from "@/lib/filtros-emendas";
 import { AutorEmendas } from "@/components/AutorEmendas";
 
 const q = (f: FiltroEmendas) => queryOptions({ queryKey: ["emendas", f], queryFn: () => buscarEmendas({ data: f }), staleTime: 3600_000 });
@@ -89,7 +90,7 @@ function Pagina() {
       <p className="mt-2 max-w-2xl text-muted-foreground">Deputados e senadores indicam parte do orçamento federal para estados e municípios. Busque sua cidade ou um parlamentar e veja quanto foi reservado (empenhado) e quanto já foi pago.</p>
       <form onSubmit={enviar} className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-[8rem_1fr_1fr_1fr_auto]">
         <Escolha rotulo="Ano" value={String(data.ano)} onChange={(v) => ir({ ano: Number(v) })} opcoes={[{ v: "-1", l: "Todos os anos" }, ...data.anos.map((a) => ({ v: String(a), l: String(a) }))]} />
-        <Escolha className={f.uf ? "border-primary ring-1 ring-primary" : ""} rotulo="Estado" value={f.uf} onChange={(v) => ir({ uf: v })} opcoes={[{ v: "", l: "Todos os estados" }, ...data.ufs.map((u) => ({ v: u, l: `${NOMES_UF[u] ?? u} (${u})` }))]} />
+        <Escolha className={f.uf ? "border-primary ring-1 ring-primary" : ""} rotulo="Estado" value={estadoEmendas(f.uf)} onChange={(v) => ir({ uf: v })} opcoes={[{ v: "", l: "Todos os estados" }, ...data.ufs.map((u) => ({ v: u, l: NOMES_UF[u] ? `${NOMES_UF[u]} (${u})` : u }))]} />
         <input aria-label="Município" placeholder="Município" value={mun} onChange={(e) => setMun(e.target.value)} className={`border bg-card px-3 py-2 ${f.municipio ? "border-primary ring-1 ring-primary" : "border-input"}`} />
         <input aria-label="Parlamentar" placeholder="Parlamentar ou bancada" value={aut} onChange={(e) => setAut(e.target.value)} className={`border bg-card px-3 py-2 ${f.autor ? "border-primary ring-1 ring-primary" : "border-input"}`} />
         <Button type="submit" className="min-h-10">Buscar</Button>
@@ -103,9 +104,9 @@ function Pagina() {
           <p className="mt-1 text-muted-foreground">Isso não comprova ausência de repasses. Confira a autoria, o ano e a cobertura da base; recursos destinados ao estado podem beneficiar a cidade sem aparecer neste recorte.</p>
           {data.anosCidade.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="font-medium">Anos em que a cidade recebeu:</span>
-              {data.anosCidade.map((a) => <button key={a.ano} type="button" onClick={() => ir({ ano: a.ano })} className="border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-secondary">{a.ano} · {brl(a.empenhado)}</button>)}
-              <button type="button" onClick={() => ir({ ano: -1 })} className="bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Ver todos os anos</button>
+              <span className="font-medium">Anos com registros para estes filtros:</span>
+              {data.anosCidade.map((a) => <Button variant="outline" key={a.ano} type="button" onClick={() => ir({ ano: a.ano })} className="border border-primary px-3 py-1 text-sm font-medium text-primary hover:bg-secondary">{a.ano} · reservado {brl(a.empenhado)}</Button>)}
+              <Button type="button" onClick={() => ir({ ano: -1 })} className="bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Ver todos os anos</Button>
             </div>
           )}
         </div>

@@ -5,6 +5,15 @@ Cidadãos sabem o que seus parlamentares federais fazem e gastam com dinheiro p�
 Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
+### Entrega integrada — melhorias aprovadas
+- [ ] Resiliência: logos com marca local neutra, prazos nas fontes e cache com origem/data preservadas.
+- [ ] Despesas: agrupamento por CNPJ/CPF, quantidade, percentual, extrato ordenável e notas oficiais.
+- [ ] Emendas: siglas de estado nos links consultam os mesmos registros que o filtro por nome completo.
+- [ ] Emendas: atalhos para anos com registros e acumulado, sem afirmar ausência de repasses.
+- [ ] Celular: comparador e despesas sem tabelas largas; detalhes expansíveis.
+- [ ] Alinhamento: governo/oposição com orientações oficiais, denominadores e limites visíveis.
+- [ ] Validar regras, fluxos reais e telas em celular e computador.
+
 - [x] Encontrar representantes: busca, lista com filtros, mapa por partido e páginas de partido e estado.
 - [x] Entender atuação: perfis de deputados e senadores, despesas com gráficos, agenda, desempenho, proposições e votos.
 - [x] Investigar projetos: busca na Câmara e no Senado, situação, autores, relatores, tramitação, documentos e votos nominais.

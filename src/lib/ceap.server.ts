@@ -13,7 +13,7 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
   const k = `${ano}:${id}`;
   const c = cache.get(k);
   if (c && Date.now() - c.t < 3600_000) return c.dados;
-  const r = await fetch(urlArquivoCeap(ano));
+  const r = await fetch(urlArquivoCeap(ano), { signal: AbortSignal.timeout(60_000) });
   if (!r.ok || !r.body) throw new Error(`Arquivo respondeu ${r.status}`);
   const out: DespCeap[] = [];
   let cab: string[] | null = null;
@@ -28,7 +28,8 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
       if (!cab) { cab = campos(l); continue; }
       if (!l.includes(marca)) continue;
       const v = campos(l);
-      const g = (n: string) => v[cab!.indexOf(n)] ?? "";
+      const header = cab;
+      const g = (n: string) => v[header.indexOf(n)] ?? "";
       if (g("ideCadastro") !== id) continue;
       out.push({
         data: g("datEmissao").slice(0, 10), ano: Number(g("numAno")), mes: Number(g("numMes")), tipo: g("txtDescricao"), fornecedor: g("txtFornecedor"),
@@ -36,6 +37,7 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
       });
     }
   };
+  const body = r.body;
   await new Promise<void>((resolve, reject) => {
     const uz = new Unzip((f) => {
       f.ondata = (err, chunk, final) => {
@@ -47,7 +49,7 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
     });
     uz.register(UnzipInflate);
     (async () => {
-      const rd = r.body!.getReader();
+      const rd = body.getReader();
       for (;;) {
         const { done, value } = await rd.read();
         if (done) { uz.push(new Uint8Array(0), true); break; }
@@ -57,5 +59,8 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
   });
   out.sort((a, b) => b.ano - a.ano || b.mes - a.mes);
   cache.set(k, { t: Date.now(), dados: out });
+  if (cache.size > 20) { const primeira = cache.keys().next().value; if (primeira) cache.delete(primeira); }
   return out;
 }
+
+export const coletaDoArquivo = (ano: number, id: string) => { const c = cache.get(`${ano}:${id}`); return c ? new Date(c.t).toISOString() : undefined; };

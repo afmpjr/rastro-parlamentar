@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { Fonte } from "./fontes.functions";
 
-const fonte = (orgao: string, url: string): Fonte => ({ orgao, url, coletadoEm: new Date().toISOString() });
+const fonte = (orgao: string, url: string, coletadoEm: string): Fonte => ({ orgao, url, coletadoEm });
 const valAno = (a: unknown) => { const n = Number(a); if (!Number.isInteger(n) || n < 2019 || n > 2100) throw new Error("ano inválido"); return n; };
 const valCasa = (c: unknown) => (c === "senado" ? "senado" : "camara") as "camara" | "senado";
 const nomeFonte = (casa: string, u: string) => `${casa === "camara" ? "Câmara" : "Senado"} — ${u.includes("votacoesOrientacoes") ? "orientações das bancadas (arquivo)" : u.includes("votacoesVotos") ? "votos (arquivo)" : u.includes("votacoesProposicoes") ? "projetos de cada votação (arquivo)" : u.includes("votacoes-") ? "votações (arquivo)" : "votações"}`;
@@ -13,6 +13,8 @@ export const compararParlamentares = createServerFn({ method: "GET" })
     return { casa: valCasa(d.casa), ano: valAno(d.ano), ids };
   })
   .handler(async ({ data }) => {
+    const { respostaComCache } = await import("./cache-fontes.server");
+    return respostaComCache(`comparar:${data.casa}:${data.ano}:${data.ids.join(",")}`, async () => {
     const { base, posicao, oQueSeDecidia } = await import("./alinhamento.server");
     const { seguiuOrientacao, taxaOrientacao } = await import("./filtros-votacao");
     const b = await base(data.casa, data.ano);
@@ -38,16 +40,17 @@ export const compararParlamentares = createServerFn({ method: "GET" })
     const pares: { a: string; b: string; comum: number; iguais: number }[] = [];
     for (let i = 0; i < data.ids.length; i++) for (let j = i + 1; j < data.ids.length; j++) {
       let comum = 0, iguais = 0;
-      for (const m of b.votos.values()) { const x = posicao(m.get(data.ids[i]!)?.[0]), y = posicao(m.get(data.ids[j]!)?.[0]); if (!x || !y) continue; comum++; if (x === y) iguais++; }
-      pares.push({ a: data.ids[i]!, b: data.ids[j]!, comum, iguais });
+      for (const m of b.votos.values()) { const a = data.ids[i], bb = data.ids[j]; if (!a || !bb) continue; const x = posicao(m.get(a)?.[0]), y = posicao(m.get(bb)?.[0]); if (!x || !y) continue; comum++; if (x === y) iguais++; }
+      const a = data.ids[i], bb = data.ids[j]; if (a && bb) pares.push({ a, b: bb, comum, iguais });
     }
     const votacoes = [...b.votacoes.values()].sort((x, y) => y.data.localeCompare(x.data)).flatMap((v) => {
-      const m = b.votos.get(v.id)!; const vs = data.ids.map((id) => m.get(id)?.[0] ?? "");
+      const m = b.votos.get(v.id); if (!m) return []; const vs = data.ids.map((id) => m.get(id)?.[0] ?? "");
       if (vs.every((x) => !x)) return [];
       const ps = vs.map(posicao).filter(Boolean);
       return [{ id: v.id, data: v.data, descricao: v.descricao, identificacao: v.identificacao, ementa: v.ementa, decidia: oQueSeDecidia(v.descricao), idProp: v.idProp, aprovada: v.aprovada, votos: vs, diverge: new Set(ps).size > 1, igual: ps.length === vs.length && new Set(ps).size === 1 }];
     });
-    return { perfis, pares, votacoes, fontes: b.fontes.map((u) => fonte(nomeFonte(data.casa, u), u)) };
+    return { perfis, pares, votacoes, fontes: b.fontes.map((u) => fonte(nomeFonte(data.casa, u), u, b.coletadoEm)) };
+    });
   });
 
 export const votacoesDoTeste = createServerFn({ method: "GET" })
@@ -63,12 +66,13 @@ export const votacoesDoTeste = createServerFn({ method: "GET" })
       if (!atual || tot > atual.sim + atual.nao) porProp.set(k, v);
     }
     const escolhidas = [...porProp.values()].sort((x, y) => y.data.localeCompare(x.data)).slice(0, 20);
-    const itens = await Promise.all(escolhidas.map(async (v) => {
+    const itens = [];
+    for (let inicio = 0; inicio < escolhidas.length; inicio += 6) itens.push(...await Promise.all(escolhidas.slice(inicio, inicio + 6).map(async (v) => {
       let identificacao = v.identificacao, ementa = v.ementa;
       if (data.casa === "camara" && v.idProp) { const e = await ementaCamara(v.idProp); if (e) { const [i, em] = e.split("|"); identificacao = i ?? identificacao; ementa = em ?? ""; } }
       return { id: v.id, data: v.data, descricao: v.descricao, identificacao, ementa, idProp: v.idProp, aprovada: v.aprovada, sim: v.sim, nao: v.nao };
-    }));
-    return { itens, fontes: b.fontes.map((u) => fonte(nomeFonte(data.casa, u), u)) };
+    })));
+    return { itens, fontes: b.fontes.map((u) => fonte(nomeFonte(data.casa, u), u, b.coletadoEm)) };
   });
 
 export const calcularCompatibilidade = createServerFn({ method: "POST" })
@@ -85,6 +89,6 @@ export const calcularCompatibilidade = createServerFn({ method: "POST" })
       const m = b.votos.get(vid); if (!m) continue;
       for (const [pid, w] of m) { const p = posicao(w[0]); if (!p) continue; const a = acc.get(pid) ?? { comum: 0, iguais: 0 }; a.comum++; if (p === minha) a.iguais++; acc.set(pid, a); }
     }
-    const ranking = [...acc].filter(([, a]) => a.comum >= 3).map(([id, a]) => ({ id, ...b.parl.get(id)!, ...a, pct: Math.round((a.iguais / a.comum) * 100) })).sort((x, y) => y.pct - x.pct || y.comum - x.comum);
+    const ranking = [...acc].filter(([, a]) => a.comum >= 3).map(([id, a]) => ({ id, ...(b.parl.get(id) ?? { nome: id, partido: "—", uf: "—" }), ...a, pct: Math.round((a.iguais / a.comum) * 100) })).sort((x, y) => y.pct - x.pct || y.comum - x.comum);
     return { ranking, respondidas: Object.keys(data.respostas).length };
   });

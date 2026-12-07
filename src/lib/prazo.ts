@@ -8,7 +8,7 @@ export async function jsonComPrazo(url: string, ms: number = PRAZO_FONTE_MS) {
     if (!r.ok) throw new Error(`Fonte respondeu ${r.status}`);
     return (await r.json()) as any;
   } catch (e) {
-    if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error(`Fonte demorou mais de ${Math.round(ms / 1000)}s para responder`);
+    if (e && typeof e === "object" && "name" in e && (e.name === "TimeoutError" || e.name === "AbortError")) throw new Error(`Fonte demorou mais de ${Math.round(ms / 1000)}s para responder`);
     throw e;
   }
 }

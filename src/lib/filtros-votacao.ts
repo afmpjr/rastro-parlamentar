@@ -70,3 +70,11 @@ export function seguiuOrientacao(voto: string | undefined, orientacao: string | 
 
 /** Percentual inteiro de votos iguais à orientação; null quando não há votação comparável. */
 export const taxaOrientacao = (iguais: number, total: number) => (total > 0 ? Math.round((iguais / total) * 100) : null);
+
+/** Extrai a orientação oficial pelas colunas nomeadas, não pela posição do texto da descrição. */
+export function orientacaoOficial(cabecalho: string[], campos: string[]) {
+  const id = campos[cabecalho.indexOf("idVotacao")] ?? "";
+  const bancada = campos[cabecalho.indexOf("siglaBancada")] ?? "";
+  const orientacao = campos[cabecalho.indexOf("orientacao")] ?? "";
+  return id && (bancada === "Governo" || bancada === "Oposição") ? { id, bancada, orientacao } : null;
+}
