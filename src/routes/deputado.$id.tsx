@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ErroDeRota } from "@/components/ErroCarregamento";
+import { ErroCarregamento, ErroDeRota } from "@/components/ErroCarregamento";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
@@ -164,10 +164,14 @@ function VotosDep({ id }: { id: string }) {
           </ul>
         </section>
       )}
+      {al.isLoading && <p role="status" className="mb-4 text-sm text-muted-foreground">Consultando as orientações oficiais de votação…</p>}
+      {al.isError && <ErroCarregamento className="mb-4" titulo="Não foi possível consultar o alinhamento agora" erro={al.error} aoTentar={() => void al.refetch()} />}
+      {pf && (pf.governo == null || pf.oposicao == null) && <p className="mb-4 text-sm text-muted-foreground">Não há votos Sim ou Não comparáveis às orientações oficiais de {pf.governo == null && pf.oposicao == null ? "governo e oposição" : pf.governo == null ? "governo" : "oposição"} disponíveis neste ano. Isso não significa alinhamento de 0%.</p>}
       <PainelVotos carregando={r.isLoading} erro={r.isError ? "Não foi possível ler o arquivo de votações agora." : undefined} embutido
         votos={(r.data?.votos ?? []).map((v) => ({ data: v.data, voto: v.voto, titulo: `${v.orgao} · ${v.proposicao || "Votação"}`, descricao: v.descricao, aprovada: v.aprovada, url: `https://dadosabertos.camara.leg.br/api/v2/votacoes/${v.idVotacao}` }))}
         extra={<div className="text-xs">Ano<br /><Escolha className="h-9 w-28 py-1 text-sm" rotulo="Ano" value={String(ano)} onChange={(v) => setAno(Number(v))} opcoes={[0, 1, 2, 3].map((k) => ({ v: String(atual - k), l: String(atual - k) }))} /></div>} />
-      {r.data && <Fontes fontes={r.data.fontes} />}
+      {r.data && <Fontes fontes={[...r.data.fontes, ...(al.data?.fontes.filter((f) => f.url.includes("votacoesOrientacoes")) ?? [])]} />}
+      {!r.data && al.data && <Fontes fontes={al.data.fontes} />}
     </>
   );
 }

@@ -16,6 +16,7 @@ export const Route = createFileRoute("/parlamentares")({
     { name: "description", content: "Lista de deputados e senadores em exercício, com filtros por casa, partido e UF." },
     { property: "og:title", content: "Parlamentares federais — Plenário Aberto" },
     { property: "og:description", content: "Deputados e senadores em exercício, direto das fontes oficiais." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(parlamentaresQuery),
   component: Lista,

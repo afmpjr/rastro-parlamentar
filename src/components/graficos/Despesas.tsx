@@ -125,7 +125,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
               const Icone = iconeCategoria(t);
               return (
                 <li key={t}>
-                  <Button variant="ghost" type="button" onClick={() => setCat(cat === t ? null : t)} className={`h-auto w-full whitespace-normal rounded-none p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
+                  <Button variant="ghost" type="button" onClick={() => setCat(cat === t ? null : t)} className={`h-auto w-full flex-col items-stretch whitespace-normal rounded-none p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
                     <div className="flex items-start justify-between gap-3 text-sm">
                       <span className="inline-flex items-start gap-2"><Icone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t}</span>
                       <span className="whitespace-nowrap font-medium">{brl(v)} <span className="text-muted-foreground">· {((v / (totalAno || 1)) * 100).toFixed(1)}%</span></span>
