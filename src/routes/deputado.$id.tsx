@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ComNoticias } from "@/components/ColunaNoticias";
 import { ErroCarregamento, ErroDeRota } from "@/components/ErroCarregamento";
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -60,7 +61,7 @@ function Dep() {
   }));
 
   return (
-    <article>
+    <ComNoticias contexto={{ nome: p.nome, uf: p.uf, tipo: "politico" }}><article>
       <CabecalhoPerfil
         id={id}
         casa="camara"
@@ -132,7 +133,7 @@ function Dep() {
         ),
       }} />
       <Fontes fontes={data.fontes} />
-    </article>
+    </article></ComNoticias>
   );
 }
 

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ComNoticias } from "@/components/ColunaNoticias";
 import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
@@ -83,7 +84,7 @@ function Pagina() {
   ];
   const limpar = () => { setMun(""); setAut(""); nav({ search: { ano: 0, uf: "", municipio: "", autor: "" } }); };
   const enviar = (e: FormEvent) => { e.preventDefault(); ir({ municipio: mun, autor: aut }); };
-  return (
+  const conteudo = (
     <div>
       <p className="label-caps">Para onde foi o dinheiro</p>
       <h1 className="break-words font-display text-3xl font-bold sm:text-4xl">{f.municipio ? `Emendas para ${f.municipio}${f.uf ? ` (${f.uf})` : ""}` : "Emendas parlamentares"}</h1>
@@ -122,4 +123,6 @@ function Pagina() {
       <Fontes fontes={data.fontes} />
     </div>
   );
+  const nome = f.municipio || (f.uf ? estadoEmendas(f.uf) : "");
+  return nome ? <ComNoticias contexto={{ nome, uf: f.uf, tipo: f.municipio ? "cidade" : "estado" }}>{conteudo}</ComNoticias> : conteudo;
 }

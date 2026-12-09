@@ -5,6 +5,11 @@ Cidadãos sabem o que seus parlamentares federais fazem e gastam com dinheiro p�
 Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
+### Entrega integrada — fornecedores e notícias
+- [ ] Dossiê consolidado por documento, filtros, totais globais, estornos, parlamentares, categorias, evolução e notas paginadas.
+- [ ] Notícias oficiais contextuais em perfis, governadores, estados e emendas municipais, com falhas isoladas e adaptação ao celular.
+- [ ] Validar cálculos, fontes, links e navegação real no computador e celular.
+
 ### Entrega integrada — melhorias aprovadas
 - [x] Resiliência: logos com marca local neutra, prazos nas fontes e cache com origem/data preservadas.
 - [x] Despesas: agrupamento por CNPJ/CPF, quantidade, percentual, extrato ordenável e notas oficiais.

@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ComNoticias } from "@/components/ColunaNoticias";
+import { ErroDeRota } from "@/components/ErroCarregamento";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { parlamentaresQuery } from "@/lib/parlamentares-query";
@@ -18,6 +20,8 @@ export const Route = createFileRoute("/estado/$uf")({
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }; },
   component: Estado,
+  errorComponent: ({ error, reset }) => <ErroDeRota titulo="Não foi possível consultar os representantes do estado" erro={error} reset={reset} />,
+  notFoundComponent: () => <p>Estado não encontrado.</p>,
 });
 
 function Estado() {
@@ -27,7 +31,7 @@ function Estado() {
   const cont = new Map<string, number>(); for (const p of ps) cont.set(p.partido, (cont.get(p.partido) ?? 0) + 1);
   const partidos = [...cont.entries()].sort((a, b) => b[1] - a[1]);
   return (
-    <div>
+    <ComNoticias contexto={{ nome: NOMES[uf] ?? uf, uf, tipo: "estado" }}><div>
       <h1 className="flex items-center gap-3 text-4xl font-bold"><MapPin className="h-8 w-8 text-primary" aria-hidden />{NOMES[uf] ?? uf}</h1>
       <p className="mt-2 text-muted-foreground">{ps.filter((p) => p.casa === "camara").length} deputados e {ps.filter((p) => p.casa === "senado").length} senadores em exercício. <Selo tipo="calculo" explica="Contamos os parlamentares em exercício hoje cuja UF, informada pela Câmara e pelo Senado, é este estado." /></p>
       <h2 className="mt-6 label-caps">Partidos da bancada</h2>
@@ -35,6 +39,6 @@ function Estado() {
       <ListaParlamentares lista={ps.filter((p) => p.casa === "camara")} titulo="Deputados" />
       <ListaParlamentares lista={ps.filter((p) => p.casa === "senado")} titulo="Senadores" />
       <Fontes fontes={data.fontes} />
-    </div>
+    </div></ComNoticias>
   );
 }

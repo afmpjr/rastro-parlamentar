@@ -1,0 +1,15 @@
+CREATE INDEX IF NOT EXISTS despesas_documento_normalizado_idx ON public.despesas ((regexp_replace(cnpj_cpf, '\D', '', 'g')), ano, casa);
+CREATE OR REPLACE FUNCTION public.dossie_fornecedor(p_documento text, p_ano integer DEFAULT 0, p_casa text DEFAULT '', p_pagina integer DEFAULT 1, p_ordem text DEFAULT 'recentes') RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+WITH base AS MATERIALIZED (
+ SELECT d.* FROM public.despesas d WHERE regexp_replace(d.cnpj_cpf, '\D', '', 'g') = p_documento AND p_documento ~ '^([0-9]{11}|[0-9]{14})$'
+), filtradas AS MATERIALIZED (SELECT * FROM base WHERE (p_ano=0 OR ano=p_ano) AND (p_casa='' OR casa=p_casa)),
+ps AS (SELECT d.casa, d.parlamentar_id AS id, coalesce(p.nome, 'Parlamentar '||d.parlamentar_id) AS nome, coalesce(p.partido,'') AS partido, coalesce(p.uf,'') AS uf, sum(d.valor) AS total, count(*) AS notas FROM filtradas d LEFT JOIN public.parlamentares p ON p.casa=d.casa AND p.id=d.parlamentar_id GROUP BY d.casa,d.parlamentar_id,p.nome,p.partido,p.uf),
+cs AS (SELECT categoria AS nome,sum(valor) AS total,count(*) AS notas FROM filtradas GROUP BY categoria),
+es AS (SELECT ano,sum(valor) AS total FROM filtradas GROUP BY ano),
+ns AS (SELECT casa,parlamentar_id,ano,mes,data,categoria,fornecedor,valor,documento_url,linha_hash FROM filtradas ORDER BY CASE WHEN p_ordem='maior' THEN valor END DESC, data DESC,ano DESC,mes DESC,linha_hash LIMIT 20 OFFSET ((greatest(1,least(p_pagina,100000))-1)*20)),
+fs AS (SELECT DISTINCT c.fonte AS orgao,c.url,c.concluido_em AS "coletadoEm" FROM filtradas d JOIN public.coletas c ON c.id=d.coleta_id WHERE c.concluido_em IS NOT NULL)
+SELECT jsonb_build_object('documento',p_documento,'nome',coalesce((SELECT fornecedor FROM base ORDER BY ano DESC,mes DESC,data DESC,linha_hash LIMIT 1),''),'total',coalesce((SELECT sum(valor) FROM filtradas),0),'estornos',coalesce((SELECT -sum(valor) FROM filtradas WHERE valor<0),0),'quantidade',(SELECT count(*) FROM filtradas),'anos',coalesce((SELECT jsonb_agg(ano ORDER BY ano DESC) FROM (SELECT DISTINCT ano FROM base) a),'[]'::jsonb),'parlamentares',coalesce((SELECT jsonb_agg(to_jsonb(ps) ORDER BY total DESC,casa,id) FROM ps),'[]'::jsonb),'categorias',coalesce((SELECT jsonb_agg(to_jsonb(cs) ORDER BY total DESC,nome) FROM cs),'[]'::jsonb),'evolucao',coalesce((SELECT jsonb_agg(to_jsonb(es) ORDER BY ano) FROM es),'[]'::jsonb),'notas',coalesce((SELECT jsonb_agg(to_jsonb(ns)) FROM ns),'[]'::jsonb),'fontes',coalesce((SELECT jsonb_agg(to_jsonb(fs) ORDER BY "coletadoEm" DESC) FROM fs),'[]'::jsonb),'cobertura',(SELECT jsonb_agg(jsonb_build_object('casa',casa,'ano',ano) ORDER BY casa,ano) FROM (SELECT DISTINCT casa,ano FROM public.despesas) c));
+$$;
+REVOKE ALL ON FUNCTION public.dossie_fornecedor(text,integer,text,integer,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.dossie_fornecedor(text,integer,text,integer,text) TO anon,authenticated,service_role;
+COMMENT ON FUNCTION public.dossie_fornecedor(text,integer,text,integer,text) IS 'Public official CEAP/CEAPS projection for one exact tax identifier; no writes and at most 20 notes per page. Base tables stay private.';

@@ -20,6 +20,7 @@ import { Route as ParlamentaresRouteImport } from './routes/parlamentares'
 import { Route as ProposicoesRouteImport } from './routes/proposicoes'
 import { Route as DeputadoIdRouteImport } from './routes/deputado.$id'
 import { Route as EstadoUfRouteImport } from './routes/estado.$uf'
+import { Route as FornecedorCnpjRouteImport } from './routes/fornecedor.$cnpj'
 import { Route as GovernadorUfRouteImport } from './routes/governador.$uf'
 import { Route as PartidoSiglaRouteImport } from './routes/partido.$sigla'
 import { Route as SenadorIdRouteImport } from './routes/senador.$id'
@@ -82,6 +83,11 @@ const EstadoUfRoute = EstadoUfRouteImport.update({
   path: '/estado/$uf',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FornecedorCnpjRoute = FornecedorCnpjRouteImport.update({
+  id: '/fornecedor/$cnpj',
+  path: '/fornecedor/$cnpj',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GovernadorUfRoute = GovernadorUfRouteImport.update({
   id: '/governador/$uf',
   path: '/governador/$uf',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/proposicoes': typeof ProposicoesRoute
   '/deputado/$id': typeof DeputadoIdRoute
   '/estado/$uf': typeof EstadoUfRoute
+  '/fornecedor/$cnpj': typeof FornecedorCnpjRoute
   '/governador/$uf': typeof GovernadorUfRoute
   '/partido/$sigla': typeof PartidoSiglaRoute
   '/senador/$id': typeof SenadorIdRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/proposicoes': typeof ProposicoesRoute
   '/deputado/$id': typeof DeputadoIdRoute
   '/estado/$uf': typeof EstadoUfRoute
+  '/fornecedor/$cnpj': typeof FornecedorCnpjRoute
   '/governador/$uf': typeof GovernadorUfRoute
   '/partido/$sigla': typeof PartidoSiglaRoute
   '/senador/$id': typeof SenadorIdRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/proposicoes': typeof ProposicoesRoute
   '/deputado/$id': typeof DeputadoIdRoute
   '/estado/$uf': typeof EstadoUfRoute
+  '/fornecedor/$cnpj': typeof FornecedorCnpjRoute
   '/governador/$uf': typeof GovernadorUfRoute
   '/partido/$sigla': typeof PartidoSiglaRoute
   '/senador/$id': typeof SenadorIdRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/proposicoes'
     | '/deputado/$id'
     | '/estado/$uf'
+    | '/fornecedor/$cnpj'
     | '/governador/$uf'
     | '/partido/$sigla'
     | '/senador/$id'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/proposicoes'
     | '/deputado/$id'
     | '/estado/$uf'
+    | '/fornecedor/$cnpj'
     | '/governador/$uf'
     | '/partido/$sigla'
     | '/senador/$id'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/proposicoes'
     | '/deputado/$id'
     | '/estado/$uf'
+    | '/fornecedor/$cnpj'
     | '/governador/$uf'
     | '/partido/$sigla'
     | '/senador/$id'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   ProposicoesRoute: typeof ProposicoesRoute
   DeputadoIdRoute: typeof DeputadoIdRoute
   EstadoUfRoute: typeof EstadoUfRoute
+  FornecedorCnpjRoute: typeof FornecedorCnpjRoute
   GovernadorUfRoute: typeof GovernadorUfRoute
   PartidoSiglaRoute: typeof PartidoSiglaRoute
   SenadorIdRoute: typeof SenadorIdRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EstadoUfRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fornecedor/$cnpj': {
+      id: '/fornecedor/$cnpj'
+      path: '/fornecedor/$cnpj'
+      fullPath: '/fornecedor/$cnpj'
+      preLoaderRoute: typeof FornecedorCnpjRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/governador/$uf': {
       id: '/governador/$uf'
       path: '/governador/$uf'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProposicoesRoute: ProposicoesRoute,
   DeputadoIdRoute: DeputadoIdRoute,
   EstadoUfRoute: EstadoUfRoute,
+  FornecedorCnpjRoute: FornecedorCnpjRoute,
   GovernadorUfRoute: GovernadorUfRoute,
   PartidoSiglaRoute: PartidoSiglaRoute,
   SenadorIdRoute: SenadorIdRoute,

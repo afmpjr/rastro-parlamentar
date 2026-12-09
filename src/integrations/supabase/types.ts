@@ -274,6 +274,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      dossie_fornecedor: {
+        Args: {
+          p_ano?: number
+          p_casa?: string
+          p_documento: string
+          p_ordem?: string
+          p_pagina?: number
+        }
+        Returns: Json
+      }
       proposicoes_paradas: {
         Args: {
           p_ano: number

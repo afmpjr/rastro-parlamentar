@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ComNoticias } from "@/components/ColunaNoticias";
 import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -34,7 +35,7 @@ function Pagina() {
   const nome = NOMES_UF[data.uf] ?? data.uf;
   if (!data.atual && !data.eleito) return <div><p>Estado não encontrado.</p></div>;
   return (
-    <div>
+    <ComNoticias contexto={{ nome: data.atual?.nomeUrna || data.eleito?.nomeUrna || nome, uf: data.uf, tipo: "politico" }}><div>
       <Link to="/governadores" className="inline-flex min-h-10 items-center gap-1 text-sm hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden />Todos os governadores</Link>
       <p className="label-caps mt-4">Governo de <Link to="/estado/$uf" params={{ uf: data.uf }} className="hover:underline">{nome}</Link></p>
       {data.atual && <Ficha g={data.atual} titulo={`Mandato atual · eleito em ${data.anoMandato}`} />}
@@ -51,7 +52,7 @@ function Pagina() {
         <Link to="/emendas" search={{ ano: 0, uf: data.uf, municipio: "", autor: "" }} className="inline-flex min-h-10 shrink-0 items-center gap-1 bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Ver emendas para {data.uf} <ArrowRight className="h-4 w-4" aria-hidden /></Link>
       </section>
       <Fontes fontes={data.fontes} />
-    </div>
+    </div></ComNoticias>
   );
 }
 
