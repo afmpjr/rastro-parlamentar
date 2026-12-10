@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, ExternalLink, ArrowLeft, ArrowRight } from "lucide-react";
 import { dossieFornecedor } from "@/lib/fornecedores.functions";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/fornecedor/$cnpj")({
 function Fornecedor() {
   const { cnpj } = Route.useParams();
   const f = Route.useSearch();
+  const [quantos, setQuantos] = useState(20);
   const nav = useNavigate({ from: "/fornecedor/$cnpj" });
   const { data } = useSuspenseQuery(q(cnpj, f));
   const mudar = (p: Partial<FiltroDossie>) => nav({ search: (s) => ({ ...s, ...p, pagina: p.pagina ?? 1 }) });
@@ -57,13 +59,14 @@ function Fornecedor() {
     </dl>
     {data.quantidade === 0 && <div role="status" className="mt-5"><p>Nenhuma nota com estes filtros na base disponível.</p>{(f.ano > 0 || f.casa) && <Button variant="link" className="px-0" onClick={limpar}>Ver todos os registros disponíveis</Button>}</div>}
     <section className="mt-8"><h2 className="border-b pb-2 font-display text-2xl font-bold">Parlamentares nas notas</h2>
-      <ul className="divide-y divide-border">{data.parlamentares.map((p) => {
+      <ul className="divide-y divide-border">{data.parlamentares.slice(0, quantos).map((p) => {
         const pct = percentualLiquido(p.total, data.total);
         return <li key={`${p.casa}-${p.id}`} className="flex flex-wrap justify-between gap-3 py-3">
           <div><Link className="link-evidence font-semibold" to={p.casa === "camara" ? "/deputado/$id" : "/senador/$id"} params={{ id: p.id }}>{p.nome}</Link><p className="text-xs text-muted-foreground">{p.casa === "camara" ? "Câmara" : "Senado"} · {[p.partido, p.uf].filter(Boolean).join("–")} · {p.notas} notas</p></div>
           <div className="text-right"><p className="font-semibold">{dinheiro(p.total)}</p><p className="text-xs text-muted-foreground">{pct == null ? "Saldo total não positivo; sem percentual" : `${pct.toFixed(1).replace(".", ",")}% do total líquido`}</p></div>
         </li>;
       })}</ul>
+      {data.parlamentares.length > quantos && <Button variant="outline" className="mt-3" onClick={() => setQuantos((n) => n + 20)}>Mostrar mais parlamentares ({data.parlamentares.length - quantos} restantes)</Button>}
     </section>
     <div className="mt-8 grid gap-8 md:grid-cols-2">
       <section><h2 className="border-b pb-2 font-display text-xl font-bold">Categorias das despesas</h2><ul className="divide-y divide-border">{data.categorias.map((c) => <li key={c.nome} className="flex flex-wrap justify-between gap-2 py-3 text-sm"><span className="min-w-0 break-words">{c.nome} · {c.notas} notas</span><b>{dinheiro(c.total)}</b></li>)}</ul></section>

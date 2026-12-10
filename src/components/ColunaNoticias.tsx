@@ -21,7 +21,7 @@ function Noticias({ contexto }: { contexto: ContextoNoticias }) {
 }
 export function ColunaNoticias({ contexto }: { contexto: ContextoNoticias }) {
   const { reset } = useQueryErrorResetBoundary();
-  return <aside aria-label={`Notícias sobre ${contexto.nome}`} className="min-w-0 border-t-2 border-foreground pt-4 xl:border-l xl:border-t-0 xl:pl-5">
+  return <aside aria-label={`Notícias sobre ${contexto.nome}`} className="min-w-0 self-start border-t-2 border-foreground pt-4 xl:border-l xl:border-t-0 xl:pl-5">
     <h2 className="flex items-center gap-2 font-display text-xl font-bold"><Newspaper className="h-5 w-5 text-primary" aria-hidden />Notícias recentes</h2>
     <p className="mt-1 break-words text-sm text-muted-foreground">{contexto.nome}{contexto.tipo === "cidade" && contexto.uf ? ` · ${contexto.uf}` : ""}</p>
     <ErrorBoundary onReset={reset} resetKeys={[contexto.nome, contexto.uf, contexto.tipo]} fallbackRender={({ error, resetErrorBoundary }) => <ErroCarregamento titulo="Não foi possível consultar as notícias agora" erro={error} aoTentar={resetErrorBoundary} />}>

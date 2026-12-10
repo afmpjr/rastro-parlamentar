@@ -6,9 +6,9 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
 ### Entrega integrada — fornecedores e notícias
-- [ ] Dossiê consolidado por documento, filtros, totais globais, estornos, parlamentares, categorias, evolução e notas paginadas.
-- [ ] Notícias oficiais contextuais em perfis, governadores, estados e emendas municipais, com falhas isoladas e adaptação ao celular.
-- [ ] Validar cálculos, fontes, links e navegação real no computador e celular.
+- [x] Dossiê consolidado por documento, filtros, totais globais, estornos, parlamentares, categorias, evolução e notas paginadas.
+- [x] Notícias oficiais contextuais em perfis, governadores, estados e emendas municipais, com falhas isoladas e adaptação ao celular.
+- [x] Validar cálculos, fontes, links e navegação real no computador e celular.
 
 ### Entrega integrada — melhorias aprovadas
 - [x] Resiliência: logos com marca local neutra, prazos nas fontes e cache com origem/data preservadas.
@@ -51,7 +51,7 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 - [x] Emendas: indicadores de pagamento, limites dos dados, identificação segura do autor e guia de acompanhamento com pedido LAI; verificado com Nobres em computador e celular.
 - [ ] Ranking de parlamentares por gasto, com paginação e filtros por casa, partido, estado, período, categoria e faixa de valor na URL.
 - [ ] Comparação entre dois períodos: total, diferença em reais e percentual, e categorias que mais mudaram.
-- [ ] Página por fornecedor: CNPJ/CPF, total recebido, parlamentares pagantes, categorias e evolução temporal.
+- [x] Página por fornecedor: CNPJ/CPF, valores líquidos nas notas, parlamentares, categorias e evolução temporal com cobertura explícita.
 - [ ] Paginação e filtros consistentes na lista de parlamentares e nas demais listas extensas.
 - [x] Buscas e filtros: comparador (busca, mérito × procedimento, ausência, divergência por dupla), Projetos (pautas, chips, paradas), ficha (despesas e votos), Governadores (região, partido, bens, emendas do estado) e compartilhar resultado do teste.
 

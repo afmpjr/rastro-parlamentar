@@ -27,7 +27,7 @@ async function lerFeed(f: typeof feeds[number]) {
         const u = new URL(url);
         if (u.protocol !== "https:" || u.hostname !== f.host || !titulo || !Number.isFinite(timestamp)) continue;
       } catch { continue; }
-      noticias.push({ titulo, resumo: texto(i.description || i["content:encoded"]).slice(0, 10000), url, data: new Date(timestamp).toISOString(), veiculo: f.orgao });
+      noticias.push({ titulo, resumo: `${texto(i.description)} ${texto(i["content:encoded"])}`.slice(0, 30000), url, data: new Date(timestamp).toISOString(), veiculo: f.orgao });
     }
     return { noticias, fontes: [{ orgao: f.orgao, url: f.url, coletadoEm: new Date().toISOString() }] as Fonte[] };
   });
