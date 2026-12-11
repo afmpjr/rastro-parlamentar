@@ -1,15 +1,43 @@
+import { NOMES_UF } from "./ufs";
+
 export type ContextoNoticias = { nome: string; uf?: string; tipo: "politico" | "estado" | "cidade" };
-export type Noticia = { titulo: string; resumo: string; url: string; data: string; veiculo: string };
+/** Por que a notícia aparece: cita o nome consultado ou apenas o estado. */
+export type MotivoNoticia = "nome" | "estado";
+export type Noticia = { titulo: string; resumo: string; url: string; data: string; veiculo: string; motivo?: MotivoNoticia };
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const siglaValida = (uf?: string) => (uf && /^[A-Z]{2}$/.test(uf) && NOMES_UF[uf] ? uf : undefined);
+export const estadoDoContexto = (c: ContextoNoticias) => { const uf = siglaValida(c.uf); return uf ? NOMES_UF[uf] : undefined; };
+
 export function noticiaRelacionada(n: Noticia, contexto: ContextoNoticias) {
   const nome = normalizar(contexto.nome);
   if (nome.length < 3) return false;
   const texto = ` ${normalizar(`${n.titulo} ${n.resumo}`)} `;
   return texto.includes(` ${nome} `);
 }
-export function noticiasContextuais(lista: Noticia[], contexto: ContextoNoticias) {
-  const unicas = new Map<string, Noticia>();
-  for (const n of lista) if (noticiaRelacionada(n, contexto) && /^https:\/\//.test(n.url) && n.data) unicas.set(n.url, n);
-  return [...unicas.values()].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 6);
+/** Cita o estado por extenso (sem confundir com outro estado de nome mais longo) ou pela sigla em "(MT)" ou "/MT"; "PL-MT" identifica um parlamentar, não o estado. */
+export function citaEstado(n: Noticia, uf: string) {
+  const sigla = siglaValida(uf);
+  if (!sigla) return false;
+  const alvo = normalizar(NOMES_UF[sigla] ?? "");
+  const bruto = `${n.titulo} ${n.resumo}`;
+  let texto = ` ${normalizar(bruto)} `;
+  for (const outro of Object.values(NOMES_UF)) {
+    const o = normalizar(outro);
+    if (o !== alvo && ` ${o} `.includes(` ${alvo} `)) texto = texto.split(` ${o} `).join("  ");
+  }
+  return texto.includes(` ${alvo} `) || new RegExp(`[(/]\\s?${sigla}(?![\\p{L}\\p{N}])`, "u").test(bruto);
 }
-export const buscaImprensa = (c: ContextoNoticias) => `https://news.google.com/search?q=${encodeURIComponent(`"${c.nome}"${c.tipo === "cidade" && c.uf ? ` ${c.uf}` : ""}`)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
+export function noticiasContextuais(lista: Noticia[], contexto: ContextoNoticias) {
+  const uf = siglaValida(contexto.uf);
+  const validas = lista.filter((n) => /^https:\/\//.test(n.url) && n.data).sort((a, b) => b.data.localeCompare(a.data));
+  const unicas = new Map<string, Noticia>();
+  const incluir = (motivo: MotivoNoticia, cita: (n: Noticia) => boolean) => { for (const n of validas) if (!unicas.has(n.url) && cita(n)) unicas.set(n.url, { ...n, motivo }); };
+  // Dentro das menções ao estado, o título vem antes de uma citação de passagem no corpo do texto.
+  const doEstado = (sigla: string) => { incluir("estado", (n) => citaEstado({ ...n, resumo: "" }, sigla)); incluir("estado", (n) => citaEstado(n, sigla)); };
+  if (contexto.tipo === "estado" && uf) doEstado(uf);
+  else incluir(contexto.tipo === "estado" ? "estado" : "nome", (n) => noticiaRelacionada(n, contexto));
+  // Para um político, o estado só completa a lista, depois das menções nominais e com selo próprio.
+  if (contexto.tipo === "politico" && uf) doEstado(uf);
+  return [...unicas.values()].slice(0, 6);
+}
+export const buscaImprensa = (c: ContextoNoticias) => `https://news.google.com/search?q=${encodeURIComponent(`"${c.nome}"${c.tipo !== "estado" && c.uf ? ` ${c.uf}` : ""}`)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;

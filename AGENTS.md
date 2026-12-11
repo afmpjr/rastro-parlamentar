@@ -40,4 +40,4 @@ use the editor.
 - Supplier aggregation is a browser-safe pure module keyed by normalized tax identifier (name only when absent), retaining negative refunds in net totals; why: different spellings must not split one supplier or conceal reversals.
 - Government/opposition alignment uses the official Câmara guidance CSV, parsed by header with the streaming CSV reader, and only comparable Sim/Não pairs; why: majority-party votes and editorial labels are not official leadership guidance.
 - Supplier dossiers use an exact normalized-document public read RPC with global filtered aggregates and bounded notes; why: pagination must not truncate totals or expose private base tables.
-- Contextual news uses allowlisted official RSS feeds, exact normalized name mentions, original publication dates and isolated query boundaries; why: news failures must not block civic data or imply exhaustive coverage.
+- Contextual news uses allowlisted official RSS feeds, exact normalized name mentions (state mentions only as a separately labelled complement), original publication dates and isolated query boundaries; why: news failures must not block civic data or imply exhaustive coverage.

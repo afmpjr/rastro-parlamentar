@@ -7,8 +7,14 @@ const feeds = [
   { orgao: "Agência Câmara", url: "https://www.camara.leg.br/noticias/rss/ultimas-noticias", host: "www.camara.leg.br" },
   { orgao: "Agência Senado", url: "https://www12.senado.leg.br/noticias/rss", host: "www12.senado.leg.br" },
   { orgao: "Agência Brasil", url: "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Política", url: "https://agenciabrasil.ebc.com.br/rss/politica/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Geral", url: "https://agenciabrasil.ebc.com.br/rss/geral/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Economia", url: "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Justiça", url: "https://agenciabrasil.ebc.com.br/rss/justica/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Saúde", url: "https://agenciabrasil.ebc.com.br/rss/saude/feed.xml", host: "agenciabrasil.ebc.com.br" },
+  { orgao: "Agência Brasil · Educação", url: "https://agenciabrasil.ebc.com.br/rss/educacao/feed.xml", host: "agenciabrasil.ebc.com.br" },
 ];
-const cache = criarCacheFontes(15 * 60_000, 86400_000, 3);
+const cache = criarCacheFontes(15 * 60_000, 86400_000, 12);
 const texto = (v: unknown) => typeof v === "string" ? v.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
 type ItemRss = { title?: unknown; description?: unknown; link?: unknown; pubDate?: unknown; "content:encoded"?: unknown };
 async function lerFeed(f: typeof feeds[number]) {
