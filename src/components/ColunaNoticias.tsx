@@ -1,7 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { queryOptions, useQuery, useSuspenseQuery, useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { ErrorBoundary } from "react-error-boundary";
-import { ArrowDown, ExternalLink, Newspaper } from "lucide-react";
+import { ArrowDown, ExternalLink, MapPin, Newspaper, UserRound } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 import { noticiasDoContexto } from "@/lib/noticias.functions";
 import { buscaImprensa, estadoDoContexto, type ContextoNoticias } from "@/lib/noticias";
 import { ErroCarregamento } from "./ErroCarregamento";
@@ -18,15 +19,20 @@ function Noticias({ contexto }: { contexto: ContextoNoticias }) {
       <p className="font-semibold">Nenhuma publicação recente das agências oficiais cita {contexto.nome}{alemDoNome ? ` nem ${estado}` : ""}.</p>
       <p className="mt-1 text-muted-foreground">Isso não significa ausência de notícias: essas agências cobrem principalmente Brasília. Veja a cobertura da imprensa no botão abaixo.</p>
     </div>}
-    <ul className="mt-3 divide-y divide-border">{data.noticias.map((n) => <li key={n.url} className="py-4">
+    <TooltipProvider delayDuration={200}><ul className="mt-3 divide-y divide-border">{data.noticias.map((n) => <li key={n.url} className="py-4">
       <p className="text-xs text-muted-foreground">
-        {n.motivo === "estado"
-          ? <span className="mr-2 inline-block border border-border px-1.5 py-0.5 font-semibold text-foreground">Cita {estado ?? contexto.nome}</span>
-          : <span className="mr-2 inline-block border border-primary px-1.5 py-0.5 font-semibold text-primary">Cita o nome</span>}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span role="img" tabIndex={0} aria-label={n.motivo === "estado" ? `Menciona a localidade: ${estado ?? contexto.nome}` : `Menciona a pessoa: ${contexto.nome}`} className={`mr-2 inline-flex h-6 w-6 shrink-0 items-center justify-center align-middle outline-none focus-visible:ring-2 focus-visible:ring-ring ${n.motivo === "estado" ? "text-foreground" : "text-primary"}`}>
+              {n.motivo === "estado" ? <MapPin className="h-4 w-4" aria-hidden /> : <UserRound className="h-4 w-4" aria-hidden />}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{n.motivo === "estado" ? `Menciona ${estado ?? contexto.nome}, não necessariamente a pessoa.` : `Menciona ${contexto.nome}.`}</TooltipContent>
+        </Tooltip>
         {n.veiculo} · <time dateTime={n.data}>{new Date(n.data).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</time>
       </p>
       <a href={n.url} target="_blank" rel="noreferrer" className="mt-1 block break-words text-sm font-semibold leading-snug hover:text-primary hover:underline">{n.titulo}<ExternalLink className="ml-1 inline h-3 w-3" aria-hidden /></a>
-    </li>)}</ul>
+    </li>)}</ul></TooltipProvider>
     <p className="mt-3 text-xs text-muted-foreground">
       {alemDoNome
         ? `Primeiro as publicações que citam ${contexto.nome}; depois as que citam apenas ${estado}, que tratam do estado e não necessariamente de atos desta pessoa. `
