@@ -6,6 +6,7 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
 ### Entrega integrada — fornecedores e notícias
+- [ ] Integrar governador na página do estado e conferir links e apresentação no computador e celular.
 - [x] Validar seleção de notícias contra homônimos, nomes uninominais e contexto dos governadores; 78 testes e navegação em BA/MT, incluindo BA no celular.
 - [x] Dossiê consolidado por documento, filtros, totais globais, estornos, parlamentares, categorias, evolução e notas paginadas.
 - [x] Notícias oficiais contextuais em perfis, governadores, estados e emendas municipais, com falhas isoladas e adaptação ao celular.
