@@ -1,6 +1,6 @@
 import { NOMES_UF } from "./ufs";
 
-export type ContextoNoticias = { nome: string; uf?: string; tipo: "politico" | "estado" | "cidade" };
+export type ContextoNoticias = { nome: string; nomeCompleto?: string; cargo?: "governador" | "deputado" | "senador"; uf?: string; tipo: "politico" | "estado" | "cidade" };
 /** Por que a notícia aparece: cita o nome consultado ou apenas o estado. */
 export type MotivoNoticia = "nome" | "estado";
 export type Noticia = { titulo: string; resumo: string; url: string; data: string; veiculo: string; motivo?: MotivoNoticia };
@@ -11,8 +11,35 @@ export const estadoDoContexto = (c: ContextoNoticias) => { const uf = siglaValid
 export function noticiaRelacionada(n: Noticia, contexto: ContextoNoticias) {
   const nome = normalizar(contexto.nome);
   if (nome.length < 3) return false;
-  const texto = ` ${normalizar(`${n.titulo} ${n.resumo}`)} `;
-  return texto.includes(` ${nome} `);
+  if (contexto.tipo !== "politico") return ` ${normalizar(`${n.titulo} ${n.resumo}`)} `.includes(` ${nome} `);
+  const curto = !nome.includes(" ");
+  const completo = normalizar(contexto.nomeCompleto ?? "");
+  const nomes = new Set([nome]);
+  if (completo.includes(" ")) {
+    nomes.add(completo);
+    // Apenas para nome de urna uninominal: prefixo composto do nome oficial,
+    // nunca um apelido inventado ou um sobrenome isolado.
+    const partes = completo.split(" ");
+    if (curto && partes[0] === nome && partes[1] && !["de", "da", "do", "dos", "das"].includes(partes[1])) nomes.add(partes.slice(0, 2).join(" "));
+  }
+  // Título e frases são avaliados separadamente: o cargo em outra parte da
+  // matéria não transforma uma cidade homônima em uma pessoa.
+  const trechos = [n.titulo, ...n.resumo.split(/[.!?;\n]+/)];
+  for (const trecho of trechos) {
+    const texto = ` ${normalizar(trecho)} `;
+    for (const alvo of nomes) {
+      for (const match of texto.matchAll(new RegExp(`(?= ${alvo} )`, "g"))) {
+        const inicio = match.index + 1;
+        const antes = texto.slice(0, inicio);
+        if (/(?:\bsao|\bsanta|\bsanto|\bmunicipio de|\bcidade de|\bhospital(?: de)?|\bparque(?: de)?|\bescola(?: de)?|\brua(?: de)?|\bavenida(?: de)?|\bigreja(?: de)?)\s+$/.test(antes)) continue;
+        if (alvo.includes(" ")) return true;
+        const perto = texto.slice(Math.max(0, inicio - 100), inicio + alvo.length + 100);
+        const cargo = contexto.cargo ? new RegExp(`\\b${contexto.cargo}(?:a)?\\b`) : /\b(?:governador(?:a)?|deputad[oa]|senador(?:a)?)\b/;
+        if (cargo.test(perto) || (contexto.uf && citaEstado({ ...n, titulo: trecho, resumo: "" }, contexto.uf))) return true;
+      }
+    }
+  }
+  return false;
 }
 /** Cita o estado por extenso (sem confundir com outro estado de nome mais longo) ou pela sigla em "(MT)" ou "/MT"; "PL-MT" identifica um parlamentar, não o estado. */
 export function citaEstado(n: Noticia, uf: string) {

@@ -61,7 +61,7 @@ function Dep() {
   }));
 
   return (
-    <ComNoticias contexto={{ nome: p.nome, uf: p.uf, tipo: "politico" }}><article>
+    <ComNoticias contexto={{ nome: p.nome, cargo: "deputado", uf: p.uf, tipo: "politico" }}><article>
       <CabecalhoPerfil
         id={id}
         casa="camara"

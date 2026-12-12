@@ -35,7 +35,7 @@ function Pagina() {
   const nome = NOMES_UF[data.uf] ?? data.uf;
   if (!data.atual && !data.eleito) return <div><p>Estado não encontrado.</p></div>;
   return (
-    <ComNoticias contexto={{ nome: data.atual?.nomeUrna || data.eleito?.nomeUrna || nome, uf: data.uf, tipo: "politico" }}><div>
+    <ComNoticias contexto={{ nome: data.atual?.nomeUrna || data.eleito?.nomeUrna || nome, nomeCompleto: data.atual?.nome || data.eleito?.nome || "", cargo: "governador", uf: data.uf, tipo: "politico" }}><div>
       <Link to="/governadores" className="inline-flex min-h-10 items-center gap-1 text-sm hover:underline"><ArrowLeft className="h-4 w-4" aria-hidden />Todos os governadores</Link>
       <p className="label-caps mt-4">Governo de <Link to="/estado/$uf" params={{ uf: data.uf }} className="hover:underline">{nome}</Link></p>
       {data.atual && <Ficha g={data.atual} titulo={`Mandato atual · eleito em ${data.anoMandato}`} />}

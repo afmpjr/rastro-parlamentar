@@ -2,6 +2,41 @@ import { describe, expect, it } from "vitest";
 import { noticiasContextuais, noticiaRelacionada, citaEstado, buscaImprensa, type Noticia } from "@/lib/noticias";
 const noticia: Noticia = { titulo: "Nelson Barbudo participa de debate", resumo: "Saúde em Mato Grosso", url: "https://www.camara.leg.br/noticias/123", data: "2026-12-08T12:00:00.000Z", veiculo: "Câmara" };
 describe("Notícias contextuais", () => {
+  const jeronimo = { nome: "JERÔNIMO", nomeCompleto: "JERONIMO RODRIGUES SOUZA", cargo: "governador" as const, uf: "BA", tipo: "politico" as const };
+  const materia = (titulo: string, resumo = "") => ({ ...noticia, titulo, resumo });
+  it("não associa São Jerônimo ao governador, mesmo com Bahia e cargo na mesma frase", () => {
+    expect(noticiaRelacionada(materia("Duas mortes em acidente no Paraná", "São Jerônimo está entre as cidades afetadas no Sul."), jeronimo)).toBe(false);
+    expect(noticiaRelacionada(materia("Governador da Bahia acompanha chuvas em São Jerônimo"), jeronimo)).toBe(false);
+  });
+  it("exige cargo ou estado na mesma frase para nome uninominal", () => {
+    expect(noticiaRelacionada(materia("Jerônimo participa de evento"), jeronimo)).toBe(false);
+    expect(noticiaRelacionada(materia("Governador Jerônimo anuncia investimento"), jeronimo)).toBe(true);
+    expect(noticiaRelacionada(materia("Jerônimo anuncia investimento na Bahia"), jeronimo)).toBe(true);
+    expect(noticiaRelacionada(materia("Jerônimo visita Salvador (BA)"), jeronimo)).toBe(true);
+    expect(noticiaRelacionada(materia("Jerônimo participa de evento", "O governador da Bahia participa de outra reunião."), jeronimo)).toBe(false);
+  });
+  it("reconhece nome completo e prefixo composto confirmado pelo nome oficial", () => {
+    expect(noticiaRelacionada(materia("Jerônimo Rodrigues participa de evento"), jeronimo)).toBe(true);
+    expect(noticiaRelacionada(materia("Jeronimo Rodrigues Souza participa de evento"), jeronimo)).toBe(true);
+    expect(noticiaRelacionada(materia("Rodrigues participa de evento"), jeronimo)).toBe(false);
+    expect(noticiaRelacionada(materia("Jerônimo Silva participa de evento"), { ...jeronimo, nomeCompleto: "PEDRO SILVA" })).toBe(false);
+  });
+  it.each(["Hospital", "Parque", "Município de", "Cidade de", "Escola", "Rua", "Igreja", "São"])("rejeita instituição ou localidade com prefixo %s", (prefixo) => {
+    expect(noticiaRelacionada(materia(`${prefixo} Jerônimo recebe recursos do governador da Bahia`), jeronimo)).toBe(false);
+    expect(noticiaRelacionada(materia(`${prefixo} Jerônimo Rodrigues recebe recursos`), jeronimo)).toBe(false);
+  });
+  it("avalia ocorrências separadamente sem esconder uma menção real na mesma matéria", () => {
+    expect(noticiaRelacionada(materia("Hospital Jerônimo é reformado", "O governador Jerônimo visita o local."), jeronimo)).toBe(true);
+  });
+  it("mantém uma notícia sobre Bahia como localidade, nunca como pessoa homônima", () => {
+    const lista = noticiasContextuais([materia("Governador da Bahia acompanha danos em São Jerônimo")], jeronimo);
+    expect(lista.map((n) => n.motivo)).toEqual(["estado"]);
+  });
+  it.each(["Lula", "Tarcísio", "Eduardo"])("protege outros nomes uninominais como %s", (nome) => {
+    const contexto = { nome, uf: "SP", cargo: "governador" as const, tipo: "politico" as const };
+    expect(noticiaRelacionada(materia(`${nome} participa de evento`), contexto)).toBe(false);
+    expect(noticiaRelacionada(materia(`Governador ${nome} participa de evento`), contexto)).toBe(true);
+  });
   it("exige nome completo como expressão, sem confundir sobrenomes", () => {
     expect(noticiaRelacionada(noticia, { nome: "Nelson Barbudo", tipo: "politico" })).toBe(true);
     expect(noticiaRelacionada(noticia, { nome: "Nelson Silva", tipo: "politico" })).toBe(false);

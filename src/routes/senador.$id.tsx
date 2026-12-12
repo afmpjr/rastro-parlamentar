@@ -70,7 +70,7 @@ function Sen() {
   }));
 
   return (
-    <ComNoticias contexto={{ nome: p.nome, uf: p.uf, tipo: "politico" }}><article>
+    <ComNoticias contexto={{ nome: p.nome, cargo: "senador", uf: p.uf, tipo: "politico" }}><article>
       <CabecalhoPerfil
         id={id}
         casa="senado"
