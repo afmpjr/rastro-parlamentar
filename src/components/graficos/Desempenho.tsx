@@ -27,8 +27,8 @@ export function Desempenho({ indicadores, barras, pizza, explicaBarras, explicaP
   const totalP = pizza.dados.reduce((s, d) => s + d.n, 0);
   return (
     <section className="mt-12">
-      <h2 className="flex items-center gap-2 border-b-2 border-foreground pb-1 text-2xl font-bold"><TrendingUp className="h-6 w-6" aria-hidden />Desempenho</h2>
-      <div className="mt-4 grid grid-cols-2 gap-px border border-foreground bg-foreground md:grid-cols-4">
+      <h2 className="flex items-center gap-2 border-b border-border pb-2 text-2xl font-bold"><TrendingUp className="h-6 w-6" aria-hidden />Desempenho</h2>
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden border border-border bg-border md:grid-cols-4">
         {indicadores.map((i) => { const I = ICONES[i.icone]; const on = aberto === i.rotulo; const corpo = (<>
             <I className="h-5 w-5 text-primary" aria-hidden />
             <p className="mt-2 text-3xl font-bold">{i.valor}</p>

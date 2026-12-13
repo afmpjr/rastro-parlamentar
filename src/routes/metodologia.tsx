@@ -35,7 +35,7 @@ function Met() {
       <p>Na Câmara, governo e oposição são comparados às orientações oficiais registradas pelas respectivas lideranças, não a uma classificação editorial do parlamentar. Contam somente pares de voto e orientação Sim ou Não; ausências, abstenções, obstrução e bancada liberada ficam de fora. O número de votações comparáveis acompanha o percentual. Seguir o partido é uma medida separada: compara o voto com a maioria da bancada naquela votação.</p>
       <p>Sem orientações oficiais comparáveis, não há percentual — isso não significa 0%. O Senado mantém a comparação de votos sem atribuir orientação de governo ou oposição. Votações simbólicas e secretas não entram neste comparativo nominal.</p>
       <h2 className="text-2xl font-bold">Registro de lacunas</h2>
-      <table className="w-full text-sm"><thead><tr className="border-b-2 border-foreground text-left"><th className="py-1">Lacuna</th><th>Impacto</th><th>Como fechar</th></tr></thead>
+      <table className="w-full text-sm"><thead><tr className="border-b border-border text-left"><th className="py-1">Lacuna</th><th>Impacto</th><th>Como fechar</th></tr></thead>
         <tbody>{lacunas.map(([a, b, c]) => <tr key={a} className="border-b border-border"><td className="py-2 pr-2">{a}</td><td className="pr-2">{b}</td><td>{c}</td></tr>)}</tbody></table>
       <h2 className="text-2xl font-bold">Correções</h2>
       <p>Encontrou um erro? A fonte original prevalece; correções são registradas com data.</p>

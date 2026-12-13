@@ -112,7 +112,7 @@ function Pagina() {
         <span className="text-sm text-muted-foreground">Pautas procuradas:</span>
         {TEMAS_POPULARES.map((t) => { const on = s.q === t.q; return (
           <button key={t.q} type="button" aria-pressed={on} onClick={() => tirar({ q: on ? "" : t.q })}
-            className={`min-h-8 border px-3 py-1 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-foreground"}`}>{t.l}</button>); })}
+            className={`min-h-8 border px-3 py-1 text-sm ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>{t.l}</button>); })}
       </div>
       <FiltrosAtivos chips={chips} aoLimpar={limpar} />
       {data.erro ? (
@@ -137,7 +137,7 @@ function Pagina() {
         <span className="text-sm text-muted-foreground">Sem andamento:</span>
         {([[0, "Todas"], [1, "Paradas há +1 ano"], [2, "Paradas há +2 anos"]] as const).map(([n, l]) => (
           <button key={n} type="button" aria-pressed={parada === n} onClick={() => tirar({ parada: n })}
-            className={`min-h-8 border px-3 py-1 text-sm ${parada === n ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>{l}</button>
+            className={`min-h-8 border px-3 py-1 text-sm ${parada === n ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>{l}</button>
         ))}
         {paradaTotal && <span className="text-sm" aria-live="polite"><b>{paradaTotal.total.toLocaleString("pt-BR")}</b> encontrado(s) em todos os resultados</span>}
         {paradaNaPagina && <span className="text-sm" aria-live="polite"><b>{itens.length}</b> de {data.itens.length} desta página</span>}

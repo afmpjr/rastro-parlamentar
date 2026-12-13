@@ -18,7 +18,7 @@ export function PainelVotos({ votos, carregando, erro, extra, embutido = false }
   
   return (
     <section className={embutido ? "min-w-0" : "mt-12"}>
-      <h2 className={embutido ? "flex items-center gap-2 border-b pb-3 font-display text-2xl font-bold" : "flex items-center gap-2 border-b-2 border-foreground pb-1 text-2xl font-bold"}><Vote className="h-6 w-6 text-primary" aria-hidden />Como votou no período</h2>
+      <h2 className={embutido ? "flex items-center gap-2 border-b pb-3 font-display text-2xl font-bold" : "flex items-center gap-2 border-b border-border pb-2 text-2xl font-bold"}><Vote className="h-6 w-6 text-primary" aria-hidden />Como votou no período</h2>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         {extra}
         <div className="text-xs">De<br /><EscolhaData rotulo="Data inicial" value={de} min={datas[0]} max={ate || datas.at(-1)} onChange={setDe} /></div>
@@ -28,14 +28,14 @@ export function PainelVotos({ votos, carregando, erro, extra, embutido = false }
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar votações por tema ou número"
             placeholder="Buscar por tema ou número (ex.: PL 4921, aposentadoria)" className={`w-full border bg-card py-2 pl-9 pr-3 text-sm ${busca.trim() ? "border-primary ring-1 ring-primary" : "border-input"}`} />
         </label>
-        {(de || ate || voto || busca) && <button className="border border-border px-2 py-1 text-xs hover:border-foreground" onClick={() => { setDe(""); setAte(""); setVoto(""); setBusca(""); }}>Limpar</button>}
+        {(de || ate || voto || busca) && <button className="border border-border px-2 py-1 text-xs hover:border-primary" onClick={() => { setDe(""); setAte(""); setVoto(""); setBusca(""); }}>Limpar</button>}
       </div>
       {carregando ? <p className="mt-4 text-sm text-muted-foreground">Lendo o arquivo oficial de votações… isso pode levar alguns segundos.</p>
         : erro ? <p role="alert" className="mt-4 text-sm text-muted-foreground">{erro}</p> : (<>
         <p className="label-caps mt-4">{noPeriodo.length} votações nominais no período{busca.trim() && ` com “${busca.trim()}”`} <Selo tipo="calculo" explica="Filtramos as votações nominais do período escolhido e contamos quantas vezes cada tipo de voto aparece. O percentual de cada botão é sobre as votações desse período." /></p>
         <div className="mt-2 flex flex-wrap gap-2">
           {resumo.map((r) => (
-            <button key={r.nome} onClick={() => setVoto(voto === r.nome ? "" : r.nome)} className={`border px-3 py-2 text-left ${voto === r.nome ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+            <button key={r.nome} onClick={() => setVoto(voto === r.nome ? "" : r.nome)} className={`border px-3 py-2 text-left ${voto === r.nome ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
               <span className="block text-2xl font-bold">{r.n}</span><span className="text-xs">{r.nome} · {Math.round((r.n / noPeriodo.length) * 100)}%</span>
             </button>
           ))}
@@ -54,7 +54,7 @@ export function PainelVotos({ votos, carregando, erro, extra, embutido = false }
           ))}
           {lista.length === 0 && <li className="py-3 text-sm text-muted-foreground">{busca.trim() ? `Nenhuma votação com “${busca.trim()}” no período.` : "Nenhuma votação no período."}</li>}
         </ul>
-        {lista.length > n && <button className="mt-2 border border-foreground px-3 py-1 text-sm" onClick={() => setN(n + 30)}>Mostrar mais ({lista.length - n} restantes)</button>}
+        {lista.length > n && <button className="mt-2 border border-border px-3 py-1 text-sm" onClick={() => setN(n + 30)}>Mostrar mais ({lista.length - n} restantes)</button>}
       </>)}
     </section>
   );

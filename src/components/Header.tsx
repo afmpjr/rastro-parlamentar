@@ -6,13 +6,13 @@ import { TamanhoFonte } from "./TamanhoFonte";
 function Links({ aoNavegar }: { aoNavegar?: () => void }) {
   return (
     <>
-      <Link to="/parlamentares" onClick={aoNavegar} activeProps={{ className: "text-primary" }}>Parlamentares</Link>
-      <Link to="/emendas" onClick={aoNavegar} search={{ ano: 0, uf: "", municipio: "", autor: "" }} activeProps={{ className: "text-primary" }}>Emendas</Link>
-      <Link to="/proposicoes" onClick={aoNavegar} search={{ casa: "camara", q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "", parada: 0, pagina: 1 }} activeProps={{ className: "text-primary" }}>Projetos</Link>
-      <Link to="/governadores" onClick={aoNavegar} activeProps={{ className: "text-primary" }}>Governadores</Link>
-      <span aria-hidden className="hidden w-px self-stretch bg-border md:block" />
-      <Link to="/comparar" onClick={aoNavegar} search={{ casa: "camara", ano: new Date().getFullYear(), ids: "" }} activeProps={{ className: "text-primary" }}>Comparar</Link>
-      <Link to="/compatibilidade" onClick={aoNavegar} activeProps={{ className: "text-primary" }}>Afinidade</Link>
+      <Link to="/parlamentares" onClick={aoNavegar} activeProps={{ className: "bg-accent text-primary" }}>Parlamentares</Link>
+      <Link to="/emendas" onClick={aoNavegar} search={{ ano: 0, uf: "", municipio: "", autor: "" }} activeProps={{ className: "bg-accent text-primary" }}>Emendas</Link>
+      <Link to="/proposicoes" onClick={aoNavegar} search={{ casa: "camara", q: "", tipo: "", numero: "", ano: "", autor: "", tema: "", tramitando: "", grupo: "", parada: 0, pagina: 1 }} activeProps={{ className: "bg-accent text-primary" }}>Projetos</Link>
+      <Link to="/governadores" onClick={aoNavegar} activeProps={{ className: "bg-accent text-primary" }}>Governadores</Link>
+      <span aria-hidden className="mx-1 hidden h-6 w-px bg-border md:block" />
+      <Link to="/comparar" onClick={aoNavegar} search={{ casa: "camara", ano: new Date().getFullYear(), ids: "" }} activeProps={{ className: "bg-accent text-primary" }}>Comparar</Link>
+      <Link to="/compatibilidade" onClick={aoNavegar} activeProps={{ className: "bg-accent text-primary" }}>Afinidade</Link>
     </>
   );
 }
@@ -20,12 +20,12 @@ function Links({ aoNavegar }: { aoNavegar?: () => void }) {
 export function Header() {
   const [aberto, setAberto] = useState(false);
   return (
-    <header className="border-b-4 border-double border-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-5">
-        <div className="mb-3 flex justify-end"><TamanhoFonte /></div>
-        <div className="flex items-center justify-between gap-4 md:items-end">
-          <Link to="/" onClick={() => setAberto(false)} className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Plenário Aberto</Link>
-          <nav aria-label="Navegação principal" className="hidden gap-5 text-sm font-medium uppercase tracking-wider md:flex [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center">
+    <header className="border-b border-border bg-card shadow-card">
+      <div className="border-b border-border bg-secondary"><div className="mx-auto flex max-w-6xl justify-end px-4 py-1 sm:px-6"><TamanhoFonte /></div></div>
+      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" onClick={() => setAberto(false)} className="flex items-center gap-2 font-display text-xl font-bold tracking-tight sm:text-2xl"><span aria-hidden className="h-6 w-1.5 rounded-full bg-primary" />Plenário Aberto</Link>
+          <nav aria-label="Navegação principal" className="hidden items-center gap-1 text-sm font-medium text-muted-foreground md:flex [&_a]:inline-flex [&_a]:min-h-10 [&_a]:items-center [&_a]:rounded-md [&_a]:px-3 [&_a]:transition-colors [&_a:hover]:bg-secondary [&_a:hover]:text-foreground">
             <Links />
           </nav>
           <button
@@ -40,7 +40,7 @@ export function Header() {
           </button>
         </div>
         {aberto && (
-          <nav id="menu-principal" aria-label="Navegação principal" className="mt-4 grid grid-cols-2 gap-1 border-t pt-3 text-sm font-medium uppercase tracking-wider md:hidden [&_a]:flex [&_a]:min-h-11 [&_a]:items-center">
+          <nav id="menu-principal" aria-label="Navegação principal" className="mt-4 grid grid-cols-2 gap-1 border-t pt-3 text-sm font-medium md:hidden [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-md [&_a]:px-3">
             <Links aoNavegar={() => setAberto(false)} />
           </nav>
         )}

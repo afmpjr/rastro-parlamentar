@@ -53,11 +53,11 @@ export function MapaCalor({ itens, titulo, legenda, filtroNatureza = false, embu
   }, [filtrados, meses]);
   const nivel = (n: number) => (n === 0 ? 0 : Math.min(4, Math.ceil((n / (max || 1)) * 4)));
   const doDia = dia ? porDia.get(dia) ?? [] : [];
-  const btn = (on: boolean) => `min-h-9 rounded-sm border px-3 py-1.5 text-xs sm:min-h-8 ${on ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const btn = (on: boolean) => `min-h-9 rounded-sm border px-3 py-1.5 text-xs sm:min-h-8 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
 
   return (
     <section className={embutido ? "min-w-0" : "mt-12"}>
-      <h2 className={embutido ? "flex items-center gap-2 font-display text-xl font-bold" : "flex items-center gap-2 border-b-2 border-foreground pb-1 text-2xl font-bold"}><Activity className="h-5 w-5 text-primary" aria-hidden />{titulo}</h2>
+      <h2 className={embutido ? "flex items-center gap-2 font-display text-xl font-bold" : "flex items-center gap-2 border-b border-border pb-2 text-2xl font-bold"}><Activity className="h-5 w-5 text-primary" aria-hidden />{titulo}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="label-caps mr-1">Período</span>
         {PERIODOS.map((p) => <button key={p.m} className={btn(meses === p.m)} onClick={() => { setMeses(p.m); setDia(null); }}>{p.r}</button>)}
@@ -106,7 +106,7 @@ export function MapaCalor({ itens, titulo, legenda, filtroNatureza = false, embu
       </div>
       <p className="mt-2 text-xs text-muted-foreground">Cada quadrado é um dia; clique para ver os {legenda}. Ausência de registro não significa falta injustificada.</p>
       {dia && (
-        <div className="mt-4 border border-foreground p-4">
+        <div className="mt-4 border border-border p-4">
           <div className="flex items-center justify-between">
             <p className="font-bold">{br(dia)} · {doDia.length} {legenda}</p>
             <button onClick={() => setDia(null)} aria-label="Fechar"><X className="h-4 w-4" /></button>
@@ -146,7 +146,7 @@ export function GradeAtividade(props: PropsGrade) {
     if (!v) { v = crypto.randomUUID(); localStorage.setItem(CHAVE_VISITANTE, v); }
     registrarModo({ data: { visitante: v, modo: m } }).catch(() => {});
   };
-  const b = (on: boolean) => `min-h-11 rounded-sm border-2 px-4 text-sm font-semibold ${on ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const b = (on: boolean) => `min-h-11 rounded-sm border-2 px-4 text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
   return (
     <div className={props.embutido ? "min-w-0" : "mt-12"}>
       <div role="group" aria-label="Forma de ver a atividade" className="mb-3 flex flex-wrap gap-2">

@@ -40,7 +40,7 @@ function Slot({ opcoes, onPick, rotulo, lado }: { opcoes: { id: string; nome: st
     <div className="relative">
       <div className="flex aspect-[3/4] w-full items-center justify-center border-2 border-dashed border-border text-muted-foreground"><Plus className="h-8 w-8" aria-hidden /></div>
       <input className={`${campo} mt-2 w-full`} placeholder={rotulo} value={b} onChange={(e) => setB(e.target.value)} aria-label={rotulo} />
-      {sug.length > 0 && <ul className={`absolute z-10 mt-1 w-full min-w-56 border border-border bg-card shadow ${lado}`}>{sug.map((p) => <li key={p.id}><Button variant="ghost" className="h-auto w-full justify-start whitespace-normal rounded-none px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { onPick(p.id); setB(""); }}>{p.nome} <span className="text-muted-foreground">({p.partido}-{p.uf})</span></Button></li>)}</ul>}
+      {sug.length > 0 && <ul className={`absolute z-10 mt-1 w-full min-w-56 border border-border bg-card shadow ${lado}`}>{sug.map((p) => <li key={p.id}><Button variant="ghost" className="h-auto w-full justify-start whitespace-normal rounded-md px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => { onPick(p.id); setB(""); }}>{p.nome} <span className="text-muted-foreground">({p.partido}-{p.uf})</span></Button></li>)}</ul>}
     </div>
   );
 }
@@ -73,7 +73,7 @@ function Comparar() {
   const ROT = { votou: "votou", Sim: "votou Sim", "Não": "votou Não", outros: "registrou outro voto" } as const;
   const contador = (tipo: keyof typeof ROT, f: (p: NonNullable<ReturnType<typeof perfil>>) => string) => (id: string) => {
     const t = val(id, f); if (!perfil(id) || ids.length < 1 || t === "0") return t;
-    return <Button variant="ghost" className="h-auto whitespace-normal rounded-none p-0 font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); irParaTabela(); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</Button>;
+    return <Button variant="ghost" className="h-auto whitespace-normal rounded-md p-0 font-semibold text-primary underline decoration-dotted underline-offset-2" title="" onClick={() => { setFiltro({ id, tipo }); setModo("todas"); irParaTabela(); }} aria-label={`Ver as votações em que ${nome(id)} ${ROT[tipo]}`}>{t}</Button>;
   };
   const secoes: { titulo: string; linhas: Linha[]; explica?: string }[] = [
     { titulo: "Perfil", linhas: [
@@ -126,11 +126,11 @@ function Comparar() {
 
       <div className="mt-6 sm:overflow-x-auto">
         <div className="sm:min-w-[640px]">
-          <div className={`${cols} border-b-2 border-foreground pb-4`}>
+          <div className={`${cols} border-b border-border pb-4`}>
             <div />
             {slots.map((id, i) => id ? (
               <div key={id} className="relative">
-                <Button variant="ghost" onClick={() => setIds(ids.filter((x) => x !== id))} aria-label={`Remover ${nome(id)}`} className="absolute right-1 top-1 h-auto rounded-none bg-background/90 p-1"><X className="h-4 w-4" aria-hidden /></Button>
+                <Button variant="ghost" onClick={() => setIds(ids.filter((x) => x !== id))} aria-label={`Remover ${nome(id)}`} className="absolute right-1 top-1 h-auto rounded-md bg-background/90 p-1"><X className="h-4 w-4" aria-hidden /></Button>
                 {info(id)?.foto ? <img src={foto(info(id)?.foto ?? "")} alt="" className="aspect-[3/4] w-full border border-border object-cover" /> : <div className="aspect-[3/4] w-full bg-muted" />}
                 {s.casa === "camara" ? <Link to="/deputado/$id" params={{ id }} className="mt-2 block break-words text-sm font-bold underline sm:text-base">{nome(id)}</Link> : <Link to="/senador/$id" params={{ id }} className="mt-2 block break-words text-sm font-bold underline sm:text-base">{nome(id)}</Link>}
               </div>
@@ -158,7 +158,7 @@ function Comparar() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-semibold">{nome(a)} <span className="text-muted-foreground">e</span> {nome(b)}</span><span className="text-2xl font-bold">{carregando ? "…" : pc == null ? "—" : `${pc}%`}</span></div>
                 <div className="mt-2 h-2 w-full bg-muted"><div className="h-2 bg-primary" style={{ width: `${pc ?? 0}%` }} /></div>
                 <p className="mt-1 text-sm text-muted-foreground">{carregando ? "Calculando…" : !p || !p.comum ? "Nenhuma votação em que os dois tenham votado Sim ou Não." : `Votaram igual em ${p.iguais} de ${p.comum} votações em que ambos votaram Sim ou Não; divergiram em ${p.comum - p.iguais}.`}</p>
-                {p && p.comum > p.iguais && r.data && <Button variant="ghost" type="button" className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => { setDupla([a, b]); setModo("todas"); setFiltro(null); irParaTabela(); }}>Ver as {p.comum - p.iguais} votações em que divergiram ↓</Button>}
+                {p && p.comum > p.iguais && r.data && <Button variant="ghost" type="button" className="mt-2 h-auto whitespace-normal rounded-md px-0 text-sm font-semibold text-primary underline underline-offset-2" onClick={() => { setDupla([a, b]); setModo("todas"); setFiltro(null); irParaTabela(); }}>Ver as {p.comum - p.iguais} votações em que divergiram ↓</Button>}
               </li>); })}
           </ul>
         </section>
@@ -167,7 +167,7 @@ function Comparar() {
 
       {r.data && ids.length >= 1 && (
         <section id="votacoes" className="mt-10 scroll-mt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
             <h2 className="text-2xl font-bold">Votação a votação</h2>
             <Segmentos rotulo="Mostrar votações" value={modo} onChange={setModo} opcoes={[{ v: "todas", l: "Todas" }, { v: "diverge", l: "Divergiram" }, { v: "igual", l: "Votaram igual" }]} />
           </div>
@@ -181,11 +181,11 @@ function Comparar() {
             <Selo tipo="calculo" explica="'Mérito' é quando se vota o conteúdo do texto (o projeto, um substitutivo, uma emenda ou o parecer). 'Urgências e procedimentos' decidem o rito: pedido de urgência, retirada de pauta, adiamento ou recurso. A classificação usa palavras da descrição oficial de cada votação. 'Com ausência' mostra votações em que algum dos parlamentares comparados não aparece na lista oficial de votos." />
           </div>
           <FiltrosAtivos chips={chips} aoLimpar={limparTabela} />
-          <p className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm text-muted-foreground" aria-live="polite">Mostrando <b className="text-foreground">{vots.length}</b> de {todas.length} votações{chips.length === 1 && <> · <Button variant="ghost" type="button" className="h-auto rounded-none p-0 font-semibold underline" onClick={limparTabela}>Limpar</Button></>}</p>
+          <p className="mt-2 h-auto whitespace-normal rounded-md px-0 text-sm text-muted-foreground" aria-live="polite">Mostrando <b className="text-foreground">{vots.length}</b> de {todas.length} votações{chips.length === 1 && <> · <Button variant="ghost" type="button" className="h-auto rounded-md p-0 font-semibold underline" onClick={limparTabela}>Limpar</Button></>}</p>
           <ul className="mt-2 divide-y divide-border md:hidden">
             {vots.slice(0, 200).map((v) => (
               <li key={v.id} className={`py-3 text-sm ${v.diverge ? "bg-highlight/25 px-2" : ""}`}>
-                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{v.data.split("-").reverse().join("/")}{v.diverge && <span className="border border-foreground px-1 text-[10px] font-semibold uppercase tracking-wide text-foreground">Divergência</span>}</p>
+                <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{v.data.split("-").reverse().join("/")}{v.diverge && <span className="border border-border px-1 text-[10px] font-semibold uppercase tracking-wide text-foreground">Divergência</span>}</p>
                 {v.idProp ? <Link to="/proposicao/$casa/$id" params={{ casa: s.casa, id: v.idProp }} className="font-bold underline">{v.identificacao || "Ver proposição"}</Link> : <span className="font-bold">{v.identificacao}</span>}
                 {v.ementa && <p className="line-clamp-2">{v.ementa}</p>}
                 {v.decidia && <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-primary">Em votação: {v.decidia}</p>}
@@ -203,7 +203,7 @@ function Comparar() {
               <tbody>
                 {vots.slice(0, 200).map((v) => (
                   <tr key={v.id} className={`border-t border-border align-top ${v.diverge ? "bg-highlight/25" : ""}`}>
-                    <td className="py-2 pr-3 whitespace-nowrap">{v.data.split("-").reverse().join("/")}{v.diverge && <span className="mt-1 block w-fit border border-foreground px-1 text-[10px] font-semibold uppercase tracking-wide">Divergência</span>}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{v.data.split("-").reverse().join("/")}{v.diverge && <span className="mt-1 block w-fit border border-border px-1 text-[10px] font-semibold uppercase tracking-wide">Divergência</span>}</td>
                     <td className="py-2 pr-3">
                       {v.idProp ? <Link to="/proposicao/$casa/$id" params={{ casa: s.casa, id: v.idProp }} className="font-bold underline">{v.identificacao || "Ver proposição"}</Link> : <span className="font-bold">{v.identificacao}</span>}
                       {v.ementa && <p className="line-clamp-2">{v.ementa}</p>}
@@ -220,8 +220,8 @@ function Comparar() {
               </tbody>
             </table>
           </div>
-          {vots.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma votação com esses filtros. <Button variant="ghost" type="button" className="h-auto rounded-none p-0 font-semibold underline" onClick={limparTabela}>Limpar filtros</Button></p>}
-          {vots.length > 200 && <p className="mt-2 h-auto whitespace-normal rounded-none px-0 text-sm text-muted-foreground">Mostrando as 200 mais recentes.</p>}
+          {vots.length === 0 && <p className="py-6 text-sm text-muted-foreground">Nenhuma votação com esses filtros. <Button variant="ghost" type="button" className="h-auto rounded-md p-0 font-semibold underline" onClick={limparTabela}>Limpar filtros</Button></p>}
+          {vots.length > 200 && <p className="mt-2 h-auto whitespace-normal rounded-md px-0 text-sm text-muted-foreground">Mostrando as 200 mais recentes.</p>}
         </section>
       )}
       {r.data && <Fontes fontes={r.data.fontes} />}

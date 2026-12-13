@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { nomeLegivel } from "@/lib/nomes";
 import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -51,10 +52,10 @@ function Pagina() {
         Quem foi eleito em cada estado, com vice, partido e os bens que declarou à Justiça Eleitoral ao se candidatar.
         A lista de "em exercício" mostra os eleitos em {data.anoMandato}; trocas no meio do mandato (renúncia, cassação) não aparecem nestes arquivos.
       </p>
-      <div role="tablist" className="mt-6 inline-flex border border-foreground">
+      <div role="tablist" className="mt-6 inline-flex border border-border">
         {([["atuais", `Mandato atual (eleitos em ${data.anoMandato})`], ["eleitos", `Eleitos em ${data.anoEleitos} · posse em jan/${data.anoEleitos + 1}`]] as const).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={aba === k} onClick={() => { setAba(k); setPartido(""); }}
-            className={`min-h-11 px-4 text-sm font-medium ${aba === k ? "bg-foreground text-background" : "hover:bg-muted"}`}>{l}</button>
+            className={`min-h-11 px-4 text-sm font-medium ${aba === k ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{l}</button>
         ))}
       </div>
       {todos.length > 0 && (<>
@@ -70,12 +71,12 @@ function Pagina() {
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {lista.map((g) => (
             <li key={g.sq}>
-              <Link to="/governador/$uf" params={{ uf: g.uf }} className="block h-full border border-border p-4 transition hover:border-foreground">
+              <Link to="/governador/$uf" params={{ uf: g.uf }} className="cartao-link block h-full rounded-lg border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <span className="label-caps">{NOMES_UF[g.uf] ?? g.uf}</span>
                   {"reeleito" in g && !!g.reeleito && <span className="inline-flex items-center gap-1 text-xs font-medium text-primary"><RotateCcw className="h-3 w-3" aria-hidden />Reeleito</span>}
                 </div>
-                <p className="mt-1 font-display text-xl font-bold">{g.nomeUrna}</p>
+                <p className="mt-1 font-display text-xl font-bold">{nomeLegivel(g.nomeUrna)}</p>
                 <p className="text-sm">{g.partido}{g.vice && <span className="text-muted-foreground"> · vice {g.vice.nome} ({g.vice.partido})</span>}</p>
                 <p className="mt-3 flex items-center gap-1 text-sm"><Landmark className="h-4 w-4 text-muted-foreground" aria-hidden />Bens declarados: <strong>{brl(g.patrimonio)}</strong></p>
               </Link>

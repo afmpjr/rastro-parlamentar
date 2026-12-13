@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { nomeLegivel } from "@/lib/nomes";
 import { ComNoticias } from "@/components/ColunaNoticias";
 import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -68,9 +69,9 @@ function Ficha({ g, titulo }: { g: Omit<Governador, "_cpf">; titulo: string }) {
     ["Decidido no", `${g.turno}º turno`], ["Nascimento", g.nascimento], ["Escolaridade", g.instrucao], ["Ocupação declarada", g.ocupacao], ["Gênero", g.genero],
   ];
   return (
-    <section className="mt-6 border-t-2 border-foreground pt-4">
+    <section className="mt-6 border-t border-border pt-4">
       <p className="label-caps">{titulo}</p>
-      <h1 className="font-display text-3xl font-bold sm:text-4xl">{g.nomeUrna}</h1>
+      <h1 className="font-display text-3xl font-bold sm:text-4xl">{nomeLegivel(g.nomeUrna)}</h1>
       <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
         {itens.map(([k, v]) => <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
       </dl>
@@ -101,7 +102,7 @@ function Evolucao({ antes, depois }: { antes: Governador; depois: Governador }) 
   const pct = antes.patrimonio ? (d / antes.patrimonio) * 100 : null;
   const Ic = d >= 0 ? TrendingUp : TrendingDown;
   return (
-    <section className="mt-6 border border-foreground p-4">
+    <section className="mt-6 border border-border p-4">
       <p className="label-caps">Patrimônio declarado entre as duas eleições</p>
       <p className="mt-1 flex flex-wrap items-center gap-2 text-lg"><Ic className="h-5 w-5" aria-hidden />{brl(antes.patrimonio)} em {antes.ano} → {brl(depois.patrimonio)} em {depois.ano}
         <strong>({d >= 0 ? "+" : ""}{brl(d)}{pct !== null ? `, ${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%` : ""})</strong></p>

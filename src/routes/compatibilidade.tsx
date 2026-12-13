@@ -68,7 +68,7 @@ function Teste() {
             <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">{itens.length} votações escolhidas <Selo tipo="calculo" explica="Escolhemos as votações nominais de plenário mais recentes em que o lado perdedor teve pelo menos 15% dos votos, uma por proposição. Elas mostram onde os parlamentares realmente se dividiram." /></p>
             <ol className="mt-3 space-y-4">
               {itens.map((v, i) => (
-                <li key={v.id} className="border-2 border-foreground p-4">
+                <li key={v.id} className="border border-border p-4">
                   <p className="label-caps">{i + 1} · {v.data.split("-").reverse().join("/")}{v.identificacao && ` · ${v.identificacao}`}</p>
                   {v.ementa && <p className="mt-1 font-medium">{v.ementa}</p>}
                   <p className="mt-1 text-sm text-muted-foreground">Em votação: {v.descricao}</p>
@@ -85,7 +85,7 @@ function Teste() {
                 </li>
               ))}
             </ol>
-            <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t-2 border-foreground bg-background py-3">
+            <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 border-t border-border bg-background py-3">
               <span className="text-sm">{validas} de {itens.length} respondidas</span>
               <button disabled={validas < 5 || m.isPending} onClick={() => m.mutate()} className="bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-40">{m.isPending ? "Calculando…" : "Ver meu resultado"}</button>
               {validas < 5 && <span className="text-sm text-muted-foreground">Responda pelo menos 5.</span>}
@@ -95,7 +95,7 @@ function Teste() {
       {m.error && <ErroCarregamento className="mt-4" titulo="Não foi possível calcular o resultado" erro={m.error} aoTentar={() => m.mutate()} />}
       {m.data && (
         <section className="mt-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-foreground pb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
             <h2 className="flex items-center gap-2 text-2xl font-bold">Quem vota como você <Selo tipo="calculo" explica="Para cada parlamentar, contamos em quantas das votações que você respondeu ele votou Sim ou Não, e em quantas o voto foi igual ao seu. Ausências e abstenções não contam. Só aparece quem votou em pelo menos 3 delas." /></h2>
             <Escolha className="w-48" rotulo="Estado" value={uf} onChange={setUf} opcoes={[{ v: "", l: "Todos os estados" }, ...ufs.map((u) => ({ v: u, l: u }))]} />
           </div>
@@ -113,7 +113,7 @@ function Teste() {
             <div className="mt-4 flex flex-wrap items-center gap-2 border border-border bg-secondary p-3">
               <Share2 className="h-4 w-4 text-primary" aria-hidden />
               <span className="mr-2 text-sm font-semibold">Compartilhar meu resultado{uf && ` (${uf})`}</span>
-              <button type="button" onClick={() => void copiar()} className="inline-flex min-h-9 items-center gap-1 border border-foreground bg-card px-3 py-1 text-sm font-medium">{copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copiado ? "Copiado!" : "Copiar texto"}</button>
+              <button type="button" onClick={() => void copiar()} className="inline-flex min-h-9 items-center gap-1 border border-border bg-card px-3 py-1 text-sm font-medium">{copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copiado ? "Copiado!" : "Copiar texto"}</button>
               <button type="button" onClick={whatsapp} className="inline-flex min-h-9 items-center gap-1 bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Enviar pelo WhatsApp</button>
               <span className="sr-only" aria-live="polite">{copiado ? "Resultado copiado" : ""}</span>
             </div>

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/proposicao/$casa/$id")({
   component: Prop,
 });
 
-const h2 = "flex items-center gap-2 border-b-2 border-foreground pb-1 text-2xl font-bold";
+const h2 = "flex items-center gap-2 border-b border-border pb-2 text-2xl font-bold";
 const br = (d: string) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
 
 function NomePessoa({ p }: { p: Pessoa }) {

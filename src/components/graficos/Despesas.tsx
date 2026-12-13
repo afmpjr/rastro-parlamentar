@@ -79,11 +79,11 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
   const fornecedores = useMemo(() => agruparFornecedores(daCat), [daCat]);
   const notas = useMemo(() => [...filtradas].sort((a, b) => (ordem === "maior" ? b.valor - a.valor : 0) || b.data.localeCompare(a.data) || b.ano - a.ano || b.mes - a.mes), [filtradas, ordem]);
 
-  const btn = (ativo: boolean) => `inline-flex h-auto items-center gap-1.5 rounded-none border px-3 py-1.5 text-sm transition-colors ${ativo ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const btn = (ativo: boolean) => `inline-flex h-auto items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
 
   return (
     <section className={embutido ? "min-w-0" : "mt-12"}>
-      <h2 className={embutido ? "border-b pb-3 font-display text-2xl font-bold" : "border-b-2 border-foreground pb-1 text-2xl font-bold"}>{titulo}</h2>
+      <h2 className={embutido ? "border-b pb-3 font-display text-2xl font-bold" : "border-b border-border pb-2 text-2xl font-bold"}>{titulo}</h2>
       {despesas.length === 0 ? <p className="mt-4 text-muted-foreground">A fonte oficial não retornou despesas no período consultado.</p> : (<>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="label-caps mr-1">Agrupar por</span>
@@ -127,7 +127,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
               const Icone = iconeCategoria(t);
               return (
                 <li key={t}>
-                  <Button variant="ghost" type="button" onClick={() => setCat(cat === t ? null : t)} className={`h-auto w-full flex-col items-stretch whitespace-normal rounded-none p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
+                  <Button variant="ghost" type="button" onClick={() => setCat(cat === t ? null : t)} className={`h-auto w-full flex-col items-stretch whitespace-normal rounded-md p-1 text-left ${cat === t ? "bg-secondary" : "hover:bg-secondary"}`}>
                     <div className="flex items-start justify-between gap-3 text-sm">
                       <span className="inline-flex items-start gap-2"><Icone className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{t}</span>
                       <span className="whitespace-nowrap font-medium">{brl(v)} <span className="text-muted-foreground">· {((v / (totalAno || 1)) * 100).toFixed(1)}%</span></span>
@@ -141,7 +141,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             <p className="label-caps">Quem mais recebeu · clique para ver as notas <Selo tipo="calculo" explica="Juntamos as notas pelo CNPJ ou CPF do fornecedor (pelo nome, quando a fonte não informa o documento) dentro do filtro atual e somamos os valores. O percentual é a fatia de cada fornecedor no total líquido, incluindo os estornos (valores negativos) que a fonte publicou. Se o total líquido não for positivo, não calculamos percentual. Mostramos os 10 maiores." /></p>
             <ol className="mt-3 space-y-1 text-sm">{fornecedores.slice(0, 10).map((f) => (
               <li key={f.chave}>
-                <Button variant="ghost" type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid h-auto w-full whitespace-normal rounded-none grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
+                <Button variant="ghost" type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid h-auto w-full whitespace-normal rounded-md grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
                   <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{f.cnpjCpf || "documento não informado"} · {f.notas} {f.notas === 1 ? "nota" : "notas"}{f.estornos > 0 && ` · estornos ${brl(f.estornos)}`}</span></span>
                   <span className="whitespace-nowrap text-right font-medium">{brl(f.total)}<span className="block text-xs font-normal text-muted-foreground">{f.parte == null ? "saldo não positivo" : `${f.parte.toFixed(1).replace(".", ",")}% do total líquido`}</span></span>
                 </Button>
@@ -174,7 +174,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             ))}
             {notas.length === 0 && <li className="py-3 text-sm text-muted-foreground">Nenhuma nota com esses filtros.</li>}
           </ul>
-          {notas.length > n && <Button variant="ghost" type="button" className="mt-2 h-auto rounded-none border border-foreground px-3 py-1 text-sm" onClick={() => setN(n + 20)}>Mostrar mais ({notas.length - n} restantes)</Button>}
+          {notas.length > n && <Button variant="ghost" type="button" className="mt-2 h-auto rounded-md border border-border px-3 py-1 text-sm" onClick={() => setN(n + 20)}>Mostrar mais ({notas.length - n} restantes)</Button>}
         </div>
       </>)}
     </section>

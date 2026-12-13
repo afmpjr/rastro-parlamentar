@@ -52,7 +52,7 @@ function Fornecedor() {
       ...(f.ano ? [{ rotulo: `Ano: ${f.ano}`, aoRemover: () => mudar({ ano: 0 }) }] : []),
       ...(f.casa ? [{ rotulo: f.casa === "camara" ? "Câmara" : "Senado", aoRemover: () => mudar({ casa: "" }) }] : []),
     ]} />
-    <dl className="mt-6 grid gap-5 border-y-2 border-foreground py-5 sm:grid-cols-3">
+    <dl className="mt-6 grid gap-5 border-y border-border py-5 sm:grid-cols-3">
       <div><dt className="text-sm text-muted-foreground">Valor líquido nas notas</dt><dd className="break-words text-2xl font-bold">{dinheiro(data.total)}</dd><Selo tipo="calculo" explica="Somamos todas as notas do documento exato, em ambas as Casas e nos filtros escolhidos, incluindo valores negativos. A paginação não altera os totais." /></div>
       <div><dt className="text-sm text-muted-foreground">Estornos publicados</dt><dd className="text-2xl font-bold">{dinheiro(data.estornos)}</dd><p className="text-xs text-muted-foreground">Já descontados do valor líquido.</p></div>
       <div><dt className="text-sm text-muted-foreground">Notas e parlamentares</dt><dd className="text-2xl font-bold">{data.quantidade} · {data.parlamentares.length}</dd><p className="text-xs text-muted-foreground">Recorrência não indica irregularidade.</p></div>

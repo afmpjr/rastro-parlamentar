@@ -22,9 +22,9 @@ export function DetalheProposicoes({ props, porTipo }: { props: Prop[]; porTipo?
   }, [props, q.data]);
   const nAprov = props.filter((p) => aprovada(situ(p))).length, nArq = props.filter((p) => arquivada(situ(p))).length;
   const lista = props.filter((p) => (!tipo || p.tipo === tipo) && (!sit || (sit === "aprov" ? aprovada(situ(p)) : sit === "arq" ? arquivada(situ(p)) : !aprovada(situ(p)) && !arquivada(situ(p)))));
-  const btn = (on: boolean) => `border px-2 py-1 text-xs ${on ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const btn = (on: boolean) => `border px-2 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
   return (
-    <div className="mt-4 border border-foreground p-4">
+    <div className="mt-4 border border-border p-4">
       {q.isLoading ? <p className="text-sm text-muted-foreground">Consultando a situação de cada proposição na Câmara…</p> : (
         <p className="text-sm"><b>{nAprov}</b> aprovadas ou transformadas em norma · <b>{nArq}</b> arquivadas/rejeitadas/retiradas · <b>{props.length - nAprov - nArq}</b> em tramitação ou sem situação <Selo tipo="calculo" explica="Consultamos a situação de cada proposição na Câmara e separamos por palavra-chave do texto oficial: aprovadas ou transformadas em norma, arquivadas/rejeitadas/retiradas e as demais, que ficam em tramitação ou sem situação informada." /></p>
       )}

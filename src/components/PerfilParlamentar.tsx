@@ -122,12 +122,12 @@ export function NavegacaoPerfil({ valor, aoMudar, conteudos }: {
   return (
     <Tabs value={valor} onValueChange={(v) => aoMudar(v as AbaPerfil)} className="mt-8">
       <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <TabsList aria-label="Seções do perfil" className="flex h-auto w-max min-w-full justify-start gap-5 rounded-none border-b bg-transparent p-0 text-muted-foreground sm:gap-7">
+        <TabsList aria-label="Seções do perfil" className="flex h-auto w-max min-w-full justify-start gap-5 rounded-md border-b bg-transparent p-0 text-muted-foreground sm:gap-7">
           {disponiveis.map((aba) => (
             <TabsTrigger
               key={aba.value}
               value={aba.value}
-              className="relative min-h-12 shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-0 py-3 text-sm font-medium shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none"
+              className="relative min-h-12 shrink-0 rounded-md border-b-2 border-transparent bg-transparent px-0 py-3 text-sm font-medium shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none"
             >
               {aba.label}
             </TabsTrigger>

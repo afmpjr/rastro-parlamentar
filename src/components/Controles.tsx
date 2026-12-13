@@ -7,7 +7,7 @@ import { ptBR } from "date-fns/locale";
 export function Marcar({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
     <label className="flex cursor-pointer items-center gap-2 text-sm">
-      <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} className="rounded-none" />
+      <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} className="rounded-md" />
       {children}
     </label>
   );
@@ -15,10 +15,10 @@ export function Marcar({ checked, onChange, children }: { checked: boolean; onCh
 
 export function Segmentos<T extends string>({ value, onChange, opcoes, rotulo }: { value: T; onChange: (v: T) => void; opcoes: { v: T; l: string }[]; rotulo: string }) {
   return (
-    <div role="radiogroup" aria-label={rotulo} className="inline-flex border border-foreground">
+    <div role="radiogroup" aria-label={rotulo} className="inline-flex border border-border">
       {opcoes.map((o) => (
         <button key={o.v} role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}
-          className={`px-3 py-1 text-sm ${value === o.v ? "bg-foreground text-background" : "hover:bg-muted"}`}>{o.l}</button>
+          className={`px-3 py-1 text-sm ${value === o.v ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{o.l}</button>
       ))}
     </div>
   );
@@ -33,7 +33,7 @@ export function EscolhaData({ value, onChange, min, max, rotulo }: { value: stri
         <CalendarDays className="h-4 w-4" aria-hidden />{value ? value.split("-").reverse().join("/") : <span className="text-muted-foreground">{rotulo}</span>}
         {value && <span role="button" tabIndex={0} aria-label={`Limpar ${rotulo}`} onClick={(e) => { e.stopPropagation(); onChange(""); }}><X className="h-3 w-3" aria-hidden /></span>}
       </PopoverTrigger>
-      <PopoverContent className="w-auto rounded-none p-0" align="start">
+      <PopoverContent className="w-auto rounded-md p-0" align="start">
         <Calendar mode="single" locale={ptBR} {...(value ? { selected: deIso(value), defaultMonth: deIso(value) } : max ? { defaultMonth: deIso(max) } : {})}
           disabled={(d) => (!!min && iso(d) < min) || (!!max && iso(d) > max)} onSelect={(d) => onChange(d ? iso(d) : "")} />
       </PopoverContent>

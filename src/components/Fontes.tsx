@@ -1,27 +1,34 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ExternalLink, Info } from "lucide-react";
+import { ChevronDown, ExternalLink, Info, ShieldCheck } from "lucide-react";
 import type { Fonte } from "@/lib/fontes.functions";
 import { ehArquivo, paginaDe } from "@/lib/paginas";
 
-export function Fontes({ fontes }: { fontes: Fonte[] }) {
+/** Fontes e horários de coleta, recolhidos numa gaveta; `compacto` é para uso dentro de um cartão. */
+export function Fontes({ fontes, compacto = false }: { fontes: Fonte[]; compacto?: boolean }) {
   return (
-    <aside className="mt-12 border-t-2 border-foreground pt-4">
-      <p className="label-caps mb-2">Evidências · dado oficial</p>
+    <aside className={compacto ? "mt-3" : "mt-10"}>
       {fontes.some((f) => f.cacheAntigo) && <p role="status" className="mb-3 border-l-4 border-primary pl-3 text-sm text-muted-foreground">A fonte oficial não respondeu à atualização. Mostramos a última consulta disponível; confira abaixo a data da coleta antes de usar os números.</p>}
-      <ul className="space-y-1 text-sm">
-        {fontes.map((f) => (
-          <li key={f.url} className="flex flex-wrap gap-x-2">
-            <span className="font-medium">{f.orgao}</span>
-            {paginaDe(f.url) ? <>
-              <a className="link-evidence inline-flex items-center gap-1" href={paginaDe(f.url)!} target="_blank" rel="noreferrer">Ver na página oficial<ExternalLink className="h-3 w-3" aria-hidden /></a>
-              <a className="text-muted-foreground underline" href={f.url} target="_blank" rel="noreferrer">baixar arquivo original</a>
-            </> : ehArquivo(f.url)
-              ? <a className="link-evidence" href={f.url} target="_blank" rel="noreferrer">Baixar arquivo original (para especialistas)</a>
-              : <a className="link-evidence break-all" href={f.url} target="_blank" rel="noreferrer">{f.url}</a>}
-            <span className="text-muted-foreground">coletado {new Date(f.coletadoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
-          </li>
-        ))}
-      </ul>
+      <details className={`group rounded-lg border border-border ${compacto ? "bg-background" : "bg-card shadow-card"}`}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-official" aria-hidden />
+          <span className="min-w-0 flex-1">Fontes oficiais e horários de coleta ({fontes.length})</span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <ul className="space-y-2 border-t border-border px-4 py-3 text-sm">
+          {fontes.map((f) => (
+            <li key={f.url} className="flex flex-wrap gap-x-2">
+              <span className="font-medium">{f.orgao}</span>
+              {paginaDe(f.url) ? <>
+                <a className="link-evidence inline-flex items-center gap-1" href={paginaDe(f.url)!} target="_blank" rel="noreferrer">Ver na página oficial<ExternalLink className="h-3 w-3" aria-hidden /></a>
+                <a className="text-muted-foreground underline" href={f.url} target="_blank" rel="noreferrer">baixar arquivo original</a>
+              </> : ehArquivo(f.url)
+                ? <a className="link-evidence" href={f.url} target="_blank" rel="noreferrer">Baixar arquivo original (para especialistas)</a>
+                : <a className="link-evidence break-all" href={f.url} target="_blank" rel="noreferrer">{f.url}</a>}
+              <span className="text-muted-foreground">coletado {new Date(f.coletadoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </aside>
   );
 }
@@ -89,7 +96,7 @@ function SeloCalculo({ explica }: { explica: string }) {
       </button>
       {aberta && pos && (
         <span role="tooltip" id={id}
-          className="pointer-events-none fixed z-50 w-72 max-w-[calc(100vw-1rem)] border border-foreground bg-foreground px-3 py-2 text-left text-xs leading-snug font-normal normal-case tracking-normal text-background shadow-md"
+          className="pointer-events-none fixed z-50 w-72 max-w-[calc(100vw-1rem)] rounded-md border border-foreground bg-foreground px-3 py-2 text-left text-xs leading-snug font-normal normal-case tracking-normal text-background shadow-md"
           style={{ left: pos.x, top: pos.y, transform: pos.cima ? "translateY(-100%)" : undefined }}>
           {explica}
         </span>

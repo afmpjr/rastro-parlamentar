@@ -9,9 +9,9 @@ type Rotulo = { texto: string; classe: string };
 function rotuloDoDia(itens: ItemAtividade[]): Rotulo {
   if (itens.some((i) => i.natureza === "nao-compareceu")) return { texto: "Falta", classe: "border-destructive bg-destructive/10 text-destructive" };
   if (itens.some((i) => i.natureza === "comparecimento")) return { texto: "Presente", classe: "border-primary bg-primary/10 text-primary" };
-  if (itens.some((i) => i.natureza === "expediente")) return { texto: "Missão", classe: "border-foreground bg-secondary text-foreground" };
+  if (itens.some((i) => i.natureza === "expediente")) return { texto: "Missão", classe: "border-border bg-secondary text-foreground" };
   if (itens.some((i) => /sess/i.test(i.tipo))) return { texto: "Sessão", classe: "border-primary bg-primary/10 text-primary" };
-  return { texto: itens.length > 1 ? `${itens.length} eventos` : "Evento", classe: "border-foreground bg-secondary text-foreground" };
+  return { texto: itens.length > 1 ? `${itens.length} eventos` : "Evento", classe: "border-border bg-secondary text-foreground" };
 }
 
 /** Calendário mensal legível dos últimos 6 meses, com o que aconteceu escrito em cada dia. */
@@ -32,7 +32,7 @@ export function CartaoFrequencia({ itens, titulo, legenda }: { itens: ItemAtivid
   const resumo = { dias: 0, presente: 0, missao: 0, falta: 0 };
   for (const k of celulas) { const its = k && porDia.get(k); if (!its) continue; resumo.dias++; const r = rotuloDoDia(its).texto; if (r === "Falta") resumo.falta++; else if (r === "Missão") resumo.missao++; else if (r === "Presente" || r === "Sessão") resumo.presente++; }
   const doDia = dia ? porDia.get(dia) ?? [] : [];
-  const seta = "inline-flex min-h-12 items-center gap-1 rounded-sm border-2 border-foreground px-3 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-30";
+  const seta = "inline-flex min-h-12 items-center gap-1 rounded-sm border border-border px-3 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-30";
 
   return (
     <section className="min-w-0 text-base">
@@ -64,7 +64,7 @@ export function CartaoFrequencia({ itens, titulo, legenda }: { itens: ItemAtivid
       </div>
       <p className="mt-3 text-sm text-muted-foreground">Toque em um dia marcado para ver o que aconteceu. Dia sem marca significa que a fonte oficial não publicou {legenda} — não quer dizer falta.</p>
       {dia && (
-        <div className="mt-4 border-2 border-foreground p-4">
+        <div className="mt-4 border border-border p-4">
           <div className="flex items-center justify-between"><p className="text-lg font-bold">{dia.split("-").reverse().join("/")} · {doDia.length} {legenda}</p><button onClick={() => setDia(null)} aria-label="Fechar" className="min-h-10 min-w-10"><X className="h-5 w-5" /></button></div>
           <ul className="mt-2 divide-y divide-border">
             {doDia.map((it, i) => (

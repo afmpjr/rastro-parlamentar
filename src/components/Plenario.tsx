@@ -46,10 +46,10 @@ export function Plenario({ lista, fontes }: { lista: Parlamentar[]; fontes: Font
   }, [lista, casa]);
   const ativo = (s: string) => marcados.length === 0 || marcados.includes(s);
   const nMarc = ocup.filter((o) => marcados.includes(o.p.partido)).length;
-  const btn = (on: boolean) => `border px-2 py-1 text-xs ${on ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`;
+  const btn = (on: boolean) => `border px-2 py-1 text-xs ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
   return (
     <section className="mt-12">
-      <h2 className="flex items-center gap-2 border-b-2 border-foreground pb-1 text-2xl font-bold"><Armchair className="h-6 w-6" aria-hidden />Mapa do plenário</h2>
+      <h2 className="flex items-center gap-2 border-b border-border pb-2 text-2xl font-bold"><Armchair className="h-6 w-6" aria-hidden />Mapa do plenário</h2>
       <div className="mt-3 flex flex-wrap gap-2">
         <button className={btn(casa === "camara")} onClick={() => { setCasa("camara"); setMarcados([]); }}>Câmara</button>
         <button className={btn(casa === "senado")} onClick={() => { setCasa("senado"); setMarcados([]); }}>Senado</button>
@@ -72,7 +72,7 @@ export function Plenario({ lista, fontes }: { lista: Parlamentar[]; fontes: Font
             {partidos.map((p) => (
               <li key={p.s}>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox className="rounded-none" checked={marcados.includes(p.s)} onCheckedChange={() => setMarcados((m) => (m.includes(p.s) ? m.filter((x) => x !== p.s) : [...m, p.s]))} />
+                  <Checkbox className="rounded-md" checked={marcados.includes(p.s)} onCheckedChange={() => setMarcados((m) => (m.includes(p.s) ? m.filter((x) => x !== p.s) : [...m, p.s]))} />
                   <span className="h-3 w-3 rounded-full" style={{ background: cores.get(p.s) }} />
                   <span className="flex-1"><PartidoLink sigla={p.s} /></span><span className="text-muted-foreground">{p.n}</span>
                 </label>

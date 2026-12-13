@@ -13,7 +13,7 @@ export function TamanhoFonte() {
       {ESCALAS.map((e) => (
         <button key={e.v} type="button" aria-pressed={atual === e.v} aria-label={e.d} title={e.d}
           onClick={() => { setAtual(e.v); localStorage.setItem(CHAVE, e.v); }}
-          className={`min-h-10 min-w-10 rounded-sm border px-2 font-bold ${atual === e.v ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}>
+          className={`min-h-9 min-w-9 rounded-md border bg-card px-2 text-sm font-semibold ${atual === e.v ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
           {e.r}
         </button>
       ))}

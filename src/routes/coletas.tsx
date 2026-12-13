@@ -23,7 +23,7 @@ function Coletas() {
   return <div>
     <h1 className="text-4xl font-bold">Atualizações e fontes</h1>
     <p className="mt-2 max-w-2xl text-muted-foreground">Cada coleta registra a origem, o horário e o resultado. Se uma atualização falha, a última coleta válida continua disponível.</p>
-    {!d.coletas.length ? <p className="mt-8 border-2 border-foreground p-6">A primeira importação ainda não foi concluída.</p> : <ol className="mt-8 space-y-3">
+    {!d.coletas.length ? <p className="mt-8 border border-border p-6">A primeira importação ainda não foi concluída.</p> : <ol className="mt-8 space-y-3">
       {d.coletas.map((c) => <li key={c.id} className="border border-border p-4">
         <div className="flex flex-wrap items-start gap-3">
           {c.status === "sucesso" ? <CheckCircle2 className="mt-1 h-5 w-5 text-primary" aria-hidden /> : c.status === "erro" ? <CircleAlert className="mt-1 h-5 w-5 text-destructive" aria-hidden /> : <LoaderCircle className="mt-1 h-5 w-5 animate-spin" aria-hidden />}

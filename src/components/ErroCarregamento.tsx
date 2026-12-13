@@ -14,7 +14,7 @@ export function ErroCarregamento({ titulo, erro, aoTentar, className = "" }: { t
         <p className="mt-1 text-sm text-muted-foreground">{mensagemErro(erro)}</p>
       </div>
       {aoTentar && (
-        <button type="button" onClick={aoTentar} className="flex shrink-0 items-center justify-center gap-2 border border-input bg-card px-4 py-2 text-sm font-medium hover:border-foreground">
+        <button type="button" onClick={aoTentar} className="flex shrink-0 items-center justify-center gap-2 border border-input bg-card px-4 py-2 text-sm font-medium hover:border-primary">
           <RotateCcw className="h-4 w-4" aria-hidden />Tentar novamente
         </button>
       )}
