@@ -6,6 +6,7 @@ Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
 ### Entrega integrada — fornecedores e notícias
+- [x] Validar renovação visual de painel cívico: base global, início, estado, fontes e navegação em computador e celular; 78 testes passaram.
 - [x] Integrar governador na página do estado; conferir MT no computador e celular, período eleitoral e links para perfil e emendas.
 - [x] Validar seleção de notícias contra homônimos, nomes uninominais e contexto dos governadores; 78 testes e navegação em BA/MT, incluindo BA no celular.
 - [x] Dossiê consolidado por documento, filtros, totais globais, estornos, parlamentares, categorias, evolução e notas paginadas.
