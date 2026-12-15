@@ -12,8 +12,16 @@ export const Route = createFileRoute("/api/public/foto")({
         try { alvo = new URL(u); } catch { return new Response("url inválida", { status: 400 }); }
         if (alvo.protocol !== "https:" || !HOSTS.has(alvo.hostname) || !/\.(jpe?g|png|gif)$/i.test(alvo.pathname))
           return new Response("origem não permitida", { status: 400 });
-        const r = await fetch(alvo.toString(), { headers: { "user-agent": "Mozilla/5.0 PlenarioAberto" } });
+        // Prazo curto: se a Casa não responder, a foto falha rápido em vez de segurar a conexão.
+        let r: Response;
+        try {
+          r = await fetch(alvo.toString(), { headers: { "user-agent": "Mozilla/5.0 PlenarioAberto" }, signal: AbortSignal.timeout(8000) });
+        } catch (e) {
+          console.error("Foto oficial indisponível", alvo.hostname, e instanceof Error ? e.name : "erro");
+          return new Response("foto indisponível", { status: 504, headers: { "cache-control": "no-store" } });
+        }
         if (!r.ok) return new Response("foto indisponível", { status: 404 });
+        if (!(r.headers.get("content-type") ?? "").startsWith("image/")) return new Response("foto indisponível", { status: 404 });
         return new Response(r.body, { headers: { "content-type": r.headers.get("content-type") ?? "image/jpeg", "cache-control": "public, max-age=86400" } });
       },
     },

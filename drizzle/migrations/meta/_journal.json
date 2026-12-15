@@ -64,6 +64,20 @@
       "when": 1796854141553,
       "tag": "0008_dossie_fornecedor_publico",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797332527866,
+      "tag": "0009_emendas_agregadas_indices_e_dossie_restrito",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797332596634,
+      "tag": "0010_pg_net_fora_do_esquema_publico",
+      "breakpoints": true
     }
   ]
 }

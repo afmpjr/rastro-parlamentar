@@ -17,43 +17,14 @@ export const buscarEmendas = createServerFn({ method: "GET" })
       db.from("coletas").select("concluido_em").eq("fonte", "emendas").eq("status", "sucesso").order("concluido_em", { ascending: false }).limit(1).maybeSingle(),
     ]);
     if (error) { console.error("Falha ao ler emendas", error); throw new Error("Não foi possível ler as emendas guardadas."); }
-    const res = r as { ano: number; anos: number[]; ufs: string[]; qtd: number; empenhado: number; pago: number; grupos: Record<string, Grupo[]> };
+    const res = r as { ano: number; anos: number[]; ufs: string[]; qtd: number; empenhado: number; pago: number; anos_cidade?: { ano: number; empenhado: number }[]; grupos: Record<string, Grupo[]> };
     const g = (k: string) => (res.grupos?.[k] ?? []).map((x) => ({ ...x, empenhado: Number(x.empenhado), pago: Number(x.pago), qtd: Number(x.qtd) }));
-    // Todas as áreas (o resumo traz só as maiores); somadas aqui com os mesmos filtros.
-    const linhas: { funcao: string; municipio: string; autor: string; empenhado: number; pago: number; qtd: number }[] = [];
-    for (let de = 0; ; de += 1000) {
-      let qy = db.from("emendas").select("funcao,municipio,autor,empenhado,pago,qtd").range(de, de + 999);
-      if (res.ano !== -1) qy = qy.eq("ano", res.ano);
-      if (data.uf) qy = qy.eq("uf", data.uf);
-      const { data: pg, error: e2 } = await qy;
-      if (e2) { console.error("Falha ao ler áreas", e2); break; }
-      linhas.push(...(pg ?? []));
-      if (!pg || pg.length < 1000) break;
-    }
-    const pm = norm(data.municipio), pa = norm(data.autor), mapa = new Map<string, Grupo>();
-    for (const l of linhas) {
-      if (pm && !norm(l.municipio).includes(pm)) continue;
-      if (pa && !norm(l.autor).includes(pa)) continue;
-      const nome = l.funcao || "Sem informação";
-      const v = mapa.get(nome) ?? { nome, empenhado: 0, pago: 0, qtd: 0 };
-      v.empenhado += Number(l.empenhado); v.pago += Number(l.pago); v.qtd += Number(l.qtd); mapa.set(nome, v);
-    }
-    const areas = mapa.size ? [...mapa.values()].sort((a, b) => b.empenhado - a.empenhado) : g("areas");
+    // Áreas e anos da cidade já vêm somados do banco, com os mesmos filtros, numa única consulta.
+    const areas = g("areas");
     // Anos em que a cidade recebeu algo (para orientar quando o ano escolhido vem zerado).
-    let anosCidade: { ano: number; empenhado: number }[] = [];
-    if (pm && Number(res.qtd) === 0) {
-      const m = new Map<number, number>();
-      for (let de = 0; ; de += 1000) {
-        let consulta = db.from("emendas").select("ano,municipio,empenhado").ilike("municipio", `%${data.municipio.trim()}%`).order("ano").order("id").range(de, de + 999);
-        if (data.uf) consulta = consulta.eq("uf", data.uf);
-        if (data.autor) consulta = consulta.ilike("autor", `%${data.autor.trim()}%`);
-        const { data: ac, error: erroAnos } = await consulta;
-        if (erroAnos) { console.error("Falha ao consultar anos de emendas", erroAnos); throw new Error("Fonte oficial indisponível"); }
-        for (const l of ac ?? []) if (norm(l.municipio).includes(pm)) m.set(l.ano, (m.get(l.ano) ?? 0) + Number(l.empenhado));
-        if (!ac || ac.length < 1000) break;
-      }
-      anosCidade = [...m].map(([ano, empenhado]) => ({ ano, empenhado })).sort((a, b) => b.ano - a.ano);
-    }
+    const anosCidade = data.municipio.trim() && Number(res.qtd) === 0
+      ? (res.anos_cidade ?? []).map((a) => ({ ano: Number(a.ano), empenhado: Number(a.empenhado) }))
+      : [];
     const fontes: Fonte[] = [{ orgao: "Portal da Transparência (CGU) · emendas parlamentares", url: URL_EMENDAS, coletadoEm: coleta?.concluido_em ?? new Date().toISOString() }];
     return {
       ano: res.ano, anos: res.anos ?? [], ufs: res.ufs ?? [], fontes, qtd: Number(res.qtd),
