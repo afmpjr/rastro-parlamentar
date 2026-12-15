@@ -129,7 +129,6 @@ export function MapaCalor({ itens, titulo, legenda, filtroNatureza = false, embu
 
 type PropsGrade = Parameters<typeof MapaCalor>[0];
 const CHAVE_MODO = "modo-atividade";
-const CHAVE_VISITANTE = "visitante-anonimo";
 
 /** Alterna entre Cartão Mensal e Mapa de Calor; o padrão é o modo mais escolhido pelos visitantes. */
 export function GradeAtividade(props: PropsGrade) {
@@ -142,9 +141,7 @@ export function GradeAtividade(props: PropsGrade) {
   const escolher = (m: ModoAtividade) => {
     setModo(m);
     localStorage.setItem(CHAVE_MODO, m);
-    let v = localStorage.getItem(CHAVE_VISITANTE);
-    if (!v) { v = crypto.randomUUID(); localStorage.setItem(CHAVE_VISITANTE, v); }
-    registrarModo({ data: { visitante: v, modo: m } }).catch(() => {});
+    registrarModo({ data: { modo: m } }).catch(() => {});
   };
   const b = (on: boolean) => `min-h-11 rounded-sm border-2 px-4 text-sm font-semibold ${on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`;
   return (
