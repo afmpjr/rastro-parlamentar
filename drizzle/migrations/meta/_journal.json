@@ -78,6 +78,13 @@
       "when": 1797332596634,
       "tag": "0010_pg_net_fora_do_esquema_publico",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797601587065,
+      "tag": "0011_filtro_area_emendas_e_ranking_fornecedores",
+      "breakpoints": true
     }
   ]
 }

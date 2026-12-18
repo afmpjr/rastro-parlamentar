@@ -299,9 +299,23 @@ export type Database = {
         }
         Returns: Json
       }
+      ranking_fornecedores: {
+        Args: { p_ano: number; p_casa: string }
+        Returns: Json
+      }
       resumo_emendas: {
         Args: {
           p_ano: number
+          p_autor: string
+          p_municipio: string
+          p_uf: string
+        }
+        Returns: Json
+      }
+      resumo_emendas_area: {
+        Args: {
+          p_ano: number
+          p_area: string
           p_autor: string
           p_municipio: string
           p_uf: string
