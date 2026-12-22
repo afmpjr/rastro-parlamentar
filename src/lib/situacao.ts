@@ -14,7 +14,7 @@ export function grupoSituacao(s: string): Grupo {
   if (!t.trim()) return "desconhecida";
   if (/arquivad/.test(t)) return "arquivada";
   if (/transformad|norma juridica|sancao|aprovad|remetida a (camara|sancao)|promulga|enviada ao senado|autografo/.test(t)) return "aprovada";
-  if (/rejeitad|retirad|prejudicad|devolvid|vetad|declarad/.test(t)) return "encerrada";
+  if (/rejeitad|retirad|prejudicad|devolvid|vetad|declarad|perdeu a eficacia/.test(t)) return "encerrada";
   if (/pauta|ordem do dia|pronta|incluida/.test(t)) return "votacao";
   if (/designacao (de|do) relator|despacho|recebimento|leitura|apresentac|aguardando constituicao|aguardando criacao/.test(t)) return "sem-analise";
   return "analise";
@@ -30,3 +30,24 @@ export const corteParada = (anos: number, hoje = Date.now()) => new Date(hoje - 
 /** Ainda não concluída e sem mudança de situação há mais de `anos` anos. */
 export const paradaHa = (p: { situacao: string; dataSituacao: string }, anos: number, hoje = Date.now()) =>
   !GRUPOS_FINAIS.includes(grupoSituacao(p.situacao)) && !!p.dataSituacao && p.dataSituacao.slice(0, 10) < corteParada(anos, hoje);
+
+/** Mensagem neutra e verificável para o cidadão pedir andamento ou esclarecimento oficial sobre um projeto parado. */
+export function mensagemCobrancaProjeto(d: {
+  identificacao: string; casa: "camara" | "senado"; situacao: string; dataSituacao: string; orgao: string; relator: string; linkOficial: string;
+}) {
+  const nomeCasa = d.casa === "camara" ? "Câmara dos Deputados" : "Senado Federal";
+  const dataBr = d.dataSituacao ? d.dataSituacao.slice(0, 10).split("-").reverse().join("/") : "";
+  const detalhes = [
+    d.situacao ? `Situação oficial registrada: ${d.situacao}${dataBr ? ` (desde ${dataBr})` : ""}.` : "",
+    d.orgao ? `Órgão atual na tramitação: ${d.orgao}.` : "",
+    d.relator ? `Relatoria registrada: ${d.relator}.` : "",
+  ].filter(Boolean).join("\n");
+  return `Prezado(a),
+
+Como cidadão(ã), acompanho a tramitação da proposição ${d.identificacao} na ${nomeCasa} e gostaria de solicitar informações sobre o andamento atual e a previsão de análise ou pauta.
+
+${detalhes}
+Fonte oficial: ${d.linkOficial}
+
+Agradeço a atenção e o retorno sobre as próximas etapas previstas.`;
+}

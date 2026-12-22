@@ -14,6 +14,7 @@ import { Route as ColetasRouteImport } from './routes/coletas'
 import { Route as CompararRouteImport } from './routes/comparar'
 import { Route as CompatibilidadeRouteImport } from './routes/compatibilidade'
 import { Route as EmendasRouteImport } from './routes/emendas'
+import { Route as FornecedoresRouteImport } from './routes/fornecedores'
 import { Route as GovernadoresRouteImport } from './routes/governadores'
 import { Route as MetodologiaRouteImport } from './routes/metodologia'
 import { Route as ParlamentaresRouteImport } from './routes/parlamentares'
@@ -51,6 +52,11 @@ const CompatibilidadeRoute = CompatibilidadeRouteImport.update({
 const EmendasRoute = EmendasRouteImport.update({
   id: '/emendas',
   path: '/emendas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FornecedoresRoute = FornecedoresRouteImport.update({
+  id: '/fornecedores',
+  path: '/fornecedores',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GovernadoresRoute = GovernadoresRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/comparar': typeof CompararRoute
   '/compatibilidade': typeof CompatibilidadeRoute
   '/emendas': typeof EmendasRoute
+  '/fornecedores': typeof FornecedoresRoute
   '/governadores': typeof GovernadoresRoute
   '/metodologia': typeof MetodologiaRoute
   '/parlamentares': typeof ParlamentaresRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/comparar': typeof CompararRoute
   '/compatibilidade': typeof CompatibilidadeRoute
   '/emendas': typeof EmendasRoute
+  '/fornecedores': typeof FornecedoresRoute
   '/governadores': typeof GovernadoresRoute
   '/metodologia': typeof MetodologiaRoute
   '/parlamentares': typeof ParlamentaresRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/comparar': typeof CompararRoute
   '/compatibilidade': typeof CompatibilidadeRoute
   '/emendas': typeof EmendasRoute
+  '/fornecedores': typeof FornecedoresRoute
   '/governadores': typeof GovernadoresRoute
   '/metodologia': typeof MetodologiaRoute
   '/parlamentares': typeof ParlamentaresRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/comparar'
     | '/compatibilidade'
     | '/emendas'
+    | '/fornecedores'
     | '/governadores'
     | '/metodologia'
     | '/parlamentares'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/comparar'
     | '/compatibilidade'
     | '/emendas'
+    | '/fornecedores'
     | '/governadores'
     | '/metodologia'
     | '/parlamentares'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/comparar'
     | '/compatibilidade'
     | '/emendas'
+    | '/fornecedores'
     | '/governadores'
     | '/metodologia'
     | '/parlamentares'
@@ -249,6 +261,7 @@ export interface RootRouteChildren {
   CompararRoute: typeof CompararRoute
   CompatibilidadeRoute: typeof CompatibilidadeRoute
   EmendasRoute: typeof EmendasRoute
+  FornecedoresRoute: typeof FornecedoresRoute
   GovernadoresRoute: typeof GovernadoresRoute
   MetodologiaRoute: typeof MetodologiaRoute
   ParlamentaresRoute: typeof ParlamentaresRoute
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/emendas'
       fullPath: '/emendas'
       preLoaderRoute: typeof EmendasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fornecedores': {
+      id: '/fornecedores'
+      path: '/fornecedores'
+      fullPath: '/fornecedores'
+      preLoaderRoute: typeof FornecedoresRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/governadores': {
@@ -401,6 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompararRoute: CompararRoute,
   CompatibilidadeRoute: CompatibilidadeRoute,
   EmendasRoute: EmendasRoute,
+  FornecedoresRoute: FornecedoresRoute,
   GovernadoresRoute: GovernadoresRoute,
   MetodologiaRoute: MetodologiaRoute,
   ParlamentaresRoute: ParlamentaresRoute,

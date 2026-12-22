@@ -18,7 +18,7 @@ async function cached<T>(k: string, f: () => Promise<T>): Promise<T> {
   return v;
 }
 
-export type ItemBusca = { casa: "camara" | "senado"; id: string; identificacao: string; ementa: string; data: string; autoria: string; situacao: string; dataSituacao: string };
+export type ItemBusca = { casa: "camara" | "senado"; id: string; identificacao: string; ementa: string; data: string; autoria: string; situacao: string; dataSituacao: string; orgao?: string };
 export type Busca = { casa: string; q: string; tipo: string; numero: string; ano: string; autor: string; tema: string; tramitando: string; grupo: string; parada: number; pagina: number };
 /** Resumo do filtro "parados", calculado sobre todos os resultados e não só sobre a página. */
 export type InfoParada = { anos: number; total: number; atualizado: string; tipos: string[] | null; autorLimitado: boolean };
@@ -104,7 +104,7 @@ export const buscarProposicoes = createServerFn({ method: "GET" })
 
 type Validada = Busca;
 const statusAoVivo = (id: string) => cached(`st:${id}`, async () => {
-  try { const d = (await getJson(`${CAMARA}/proposicoes/${id}`)).dados; const st = d.statusProposicao ?? {}; return { situacao: String(st.descricaoSituacao ?? ""), dataSituacao: String(st.dataHora ?? "").slice(0, 10) }; }
+  try { const d = (await getJson(`${CAMARA}/proposicoes/${id}`)).dados; const st = d.statusProposicao ?? {}; return { situacao: String(st.descricaoSituacao ?? ""), dataSituacao: String(st.dataHora ?? "").slice(0, 10), orgao: String(st.siglaOrgao ?? "") }; }
   catch { return null; }
 });
 
@@ -150,7 +150,7 @@ async function paradasCamara(b: Validada) {
     const itens: ItemBusca[] = res.itens.map((x, i) => {
       const v = vivos[i];
       const situacao = v?.situacao || x.situacao, dataSituacao = v?.dataSituacao || String(x.data_situacao ?? "");
-      return { casa: "camara", id: String(x.id), identificacao: `${x.sigla_tipo} ${x.numero}/${x.ano}`, ementa: x.ementa, data: String(x.data_apresentacao ?? ""), autoria: "", situacao, dataSituacao };
+      return { casa: "camara", id: String(x.id), identificacao: `${x.sigla_tipo} ${x.numero}/${x.ano}`, ementa: x.ementa, data: String(x.data_apresentacao ?? ""), autoria: "", situacao, dataSituacao, ...(v?.orgao ? { orgao: v.orgao } : {}) };
     });
     // Corrige no índice o que mudou desde a última coleta (a próxima contagem já sai certa).
     const mudou = itens.filter((x, i) => vivos[i] && (x.situacao !== res.itens[i]!.situacao || x.dataSituacao !== String(res.itens[i]!.data_situacao ?? "")));
@@ -171,7 +171,7 @@ export type Passo = { data: string; orgao: string; descricao: string; situacao: 
 export type Votacao = { id: string; data: string; orgao: string; descricao: string; resultado: string; sim: number | null; nao: number | null; abst: number | null; votosInline: { nome: string; partido: string; uf: string; voto: string; id: string }[] | null };
 export type Detalhe = {
   casa: "camara" | "senado"; id: string; identificacao: string; tipo: string; ementa: string; resumo: string; palavras: string;
-  apresentacao: string; situacao: string; dataSituacao: string; regime: string; norma: string; temas: string[];
+  apresentacao: string; situacao: string; dataSituacao: string; orgaoAtual: string; regime: string; norma: string; temas: string[];
   autores: Pessoa[]; relatores: (Pessoa & { orgao: string; desde: string; ate: string })[];
   pareceres: Passo[]; tramitacao: Passo[]; votacoes: Votacao[]; documentos: { titulo: string; data: string; url: string }[];
   linkOficial: string; inteiroTeor: string; fontes: Fonte[]; avisos: string[];
@@ -201,16 +201,20 @@ async function camara(id: string): Promise<Detalhe> {
     if (m) relatores.push({ nome: (m[1] ?? "").trim(), papel: "Relator(a)", partido: m[2] ?? "", uf: m[3] ?? "", casa: "", id: "", orgao: p.orgao, desde: p.data, ate: "" });
   }
   if (st.uriUltimoRelator) {
-    try { const r = (await getJson(st.uriUltimoRelator)).dados; const ult = r.ultimoStatus ?? {};
-      const nome = ult.nome ?? r.nomeCivil; const ja = relatores.find((p) => p.nome.toLowerCase() === String(nome).toLowerCase());
-      if (ja) { ja.id = String(r.id); ja.casa = "camara"; ja.papel = "Relator(a) atual"; } else relatores.push({ nome, papel: "Relator(a) atual", partido: ult.siglaPartido ?? "", uf: ult.siglaUf ?? "", casa: "camara", id: String(r.id), orgao: st.siglaOrgao ?? "", desde: "", ate: "" });
+    try {
+      const uRel = new URL(String(st.uriUltimoRelator));
+      if (uRel.protocol === "https:" && uRel.hostname === "dadosabertos.camara.leg.br") {
+        const r = (await getJson(uRel.toString())).dados; const ult = r.ultimoStatus ?? {};
+        const nome = ult.nome ?? r.nomeCivil; const ja = relatores.find((p) => p.nome.toLowerCase() === String(nome).toLowerCase());
+        if (ja) { ja.id = String(r.id); ja.casa = "camara"; ja.papel = "Relator(a) atual"; } else relatores.push({ nome, papel: "Relator(a) atual", partido: ult.siglaPartido ?? "", uf: ult.siglaUf ?? "", casa: "camara", id: String(r.id), orgao: st.siglaOrgao ?? "", desde: "", ate: "" });
+      }
     } catch { /* opcional */ }
   }
   const pareceres = tram.filter((p) => /parecer/i.test(p.descricao));
   const votacoes: Votacao[] = v.status === "fulfilled" ? v.value.dados.map((z: any) => ({ id: z.id, data: z.data, orgao: z.siglaOrgao, descricao: z.descricao, resultado: z.aprovacao === 1 ? "Aprovada" : z.aprovacao === 0 ? "Rejeitada" : "", sim: null, nao: null, abst: null, votosInline: null })) : [];
   return {
     casa: "camara", id, identificacao: `${x.siglaTipo} ${x.numero}/${x.ano}`, tipo: x.descricaoTipo ?? x.siglaTipo, ementa: x.ementa ?? "", resumo: x.ementaDetalhada ?? "", palavras: x.keywords ?? "",
-    apresentacao: String(x.dataApresentacao ?? "").slice(0, 10), situacao: st.descricaoSituacao ?? "", dataSituacao: String(st.dataHora ?? "").slice(0, 10), regime: st.regime ?? "", norma: "",
+    apresentacao: String(x.dataApresentacao ?? "").slice(0, 10), situacao: st.descricaoSituacao ?? "", dataSituacao: String(st.dataHora ?? "").slice(0, 10), orgaoAtual: String(st.siglaOrgao ?? ""), regime: st.regime ?? "", norma: "",
     temas: tm.status === "fulfilled" ? tm.value.dados.map((q: any) => q.tema) : [],
     autores, relatores, pareceres, tramitacao: tram, votacoes, documentos: [],
     linkOficial: `https://www.camara.leg.br/propostas-legislativas/${id}`, inteiroTeor: x.urlInteiroTeor ?? "",
@@ -230,7 +234,7 @@ async function senado(id: string): Promise<Detalhe> {
   const docs = dc.status === "fulfilled" && Array.isArray(dc.value) ? dc.value : [];
   return {
     casa: "senado", id, identificacao: x.identificacao, tipo: x.descricaoSigla ?? x.sigla, ementa: x.conteudo?.ementa ?? "", resumo: x.conteudo?.explicacao ?? "", palavras: String(x.documento?.indexacao ?? "").replace(/\s+,\s+/g, ", ").replace(/\s*\.\s*$/, "").trim(),
-    apresentacao: x.documento?.dataApresentacao ?? x.dataInicioEfetivo ?? "", situacao: x.situacaoAtual ?? "", dataSituacao: x.dataSituacaoAtual ?? "", regime: "", norma: x.normaGerada?.descricao ?? "",
+    apresentacao: x.documento?.dataApresentacao ?? x.dataInicioEfetivo ?? "", situacao: x.situacaoAtual ?? "", dataSituacao: x.dataSituacaoAtual ?? "", orgaoAtual: tram.find((p) => p.orgao)?.orgao ?? "", regime: "", norma: x.normaGerada?.descricao ?? "",
     temas: (x.classificacoes ?? []).map((c: any) => c.descricaoHierarquia ?? c.descricao),
     autores: (x.autoriaIniciativa ?? []).map((p: any) => ({ nome: p.autor, papel: p.ordem === 1 ? "Autor(a)" : "Coautor(a)", partido: p.siglaPartido ?? "", uf: p.uf ?? "", casa: p.codigoParlamentar && p.siglaEnte === "SF" ? "senado" : "", id: p.codigoParlamentar ? String(p.codigoParlamentar) : "" })),
     relatores: r.status === "fulfilled" && Array.isArray(r.value) ? r.value.map((p: any) => ({ nome: p.nomeParlamentar, papel: p.descricaoTipoRelator ?? "Relator", partido: p.siglaPartidoParlamentar ?? "", uf: p.ufParlamentar ?? "", casa: p.casaRelator === "SF" ? "senado" : "", id: String(p.codigoParlamentar ?? ""), orgao: p.siglaColegiado ?? "", desde: String(p.dataDesignacao ?? "").slice(0, 10), ate: String(p.dataDestituicao ?? "").slice(0, 10) })) : (avisos.push("Relatorias indisponíveis"), []),

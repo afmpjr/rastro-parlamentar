@@ -34,7 +34,7 @@ export function ResumoDinheiro({ empenhado, pago, qtd }: { empenhado: number; pa
   </section>;
 }
 
-export function GuiaFiscalizacao(props: { municipio: string; uf: string; autor: string; ano: number; empenhado: number; pago: number }) {
+export function GuiaFiscalizacao(props: { municipio: string; uf: string; autor: string; ano: number; area?: string; empenhado: number; pago: number }) {
   const [mensagem, setMensagem] = useState("");
   const pedido = pedidoEmendas(props);
   const copiar = async () => {
@@ -45,13 +45,14 @@ export function GuiaFiscalizacao(props: { municipio: string; uf: string; autor: 
     <h2 id="guia-fiscalizacao" className="font-display text-2xl font-bold">Como acompanhar e cobrar{props.municipio ? ` em ${props.municipio}` : ""}</h2>
     <div className="mt-4 grid gap-6 lg:grid-cols-2">
       <div>
-        <h3 className="text-lg font-semibold">Essa verba virou obra ou serviço?</h3>
+        <h3 className="text-lg font-semibold">Falta médico, remédio ou obra? Entenda quem cobrar</h3>
         <p className="mt-2 leading-relaxed">Uma emenda pode financiar obras, equipamentos ou manutenção de serviços, como medicamentos. A área “Saúde” ou “Educação” não permite identificar o objeto nem confirmar a execução.</p>
         <p className="mt-3 leading-relaxed text-muted-foreground">Este resumo não informa beneficiário/CNPJ, número individual da emenda, contrato ou endereço de obra. Peça esses dados antes de procurar a entrega na sua cidade.</p>
-        <h3 className="mt-5 text-lg font-semibold">Quem pode esclarecer?</h3>
+        <h3 className="mt-5 text-lg font-semibold">Quem faz o quê na prática?</h3>
         <ul className="mt-2 space-y-3 leading-relaxed">
-          <li><strong>Sobre valores não pagos:</strong> peça ao órgão federal responsável a situação e o motivo documentado; o gabinete pode esclarecer a indicação. Não há garantia de liberação.</li>
-          <li><strong>Sobre valores pagos:</strong> identifique primeiro o beneficiário. Se for a prefeitura, procure a secretaria responsável e seu portal de transparência; os vereadores podem fiscalizar. O destinatário também pode ser outro ente ou instituição.</li>
+          <li><strong>1. Parlamentar (Brasília):</strong> indica e reserva a verba no orçamento federal. Sobre valores ainda não pagos, cobre o órgão federal responsável e peça esclarecimento ao gabinete.</li>
+          <li><strong>2. Prefeitura ou Estado (execução local):</strong> quando o recurso é pago ao município, quem contrata médico, compra remédio ou executa a obra é a prefeitura (ou o beneficiário indicado).</li>
+          <li><strong>3. Onde cobrar na sua cidade:</strong> procure a Ouvidoria ou e-SIC da prefeitura, a secretaria da área e a Câmara de Vereadores, que fiscaliza a aplicação local.</li>
         </ul>
       </div>
       <div>
@@ -66,7 +67,8 @@ export function GuiaFiscalizacao(props: { municipio: string; uf: string; autor: 
       </div>
     </div>
     <div className="mt-6 border-t border-border pt-4">
-      <Button onClick={copiar} className="h-auto min-h-11 whitespace-normal text-left">{mensagem.startsWith("Pedido copiado") ? <Check aria-hidden /> : <Copy aria-hidden />}Copiar pedido de informação (LAI)</Button>
+      <Button onClick={copiar} className="h-auto min-h-11 whitespace-normal text-left">{mensagem.startsWith("Pedido copiado") ? <Check aria-hidden /> : <Copy aria-hidden />}Copiar pedido para a Prefeitura ou Ouvidoria</Button>
+      <p className="mt-1.5 text-xs text-muted-foreground">Texto oficial pronto com base na Lei de Acesso à Informação (LAI). Cole no Fala.BR ou no e-SIC/Ouvidoria da sua cidade.</p>
       <p role="status" className="mt-2 text-sm">{mensagem}</p>
       <details className="mt-2"><summary className="cursor-pointer font-medium text-primary">Ler e adaptar o pedido antes de enviar</summary><p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-border pl-4 leading-relaxed">{pedido}</p></details>
       <p className="mt-3 text-sm text-muted-foreground">Revise o período e os filtros antes de enviar. Guarde o protocolo e acompanhe a resposta no canal utilizado.</p>

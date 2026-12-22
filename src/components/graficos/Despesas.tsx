@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { documentoFornecedor, documentoValido } from "@/lib/dossie";
+import { documentoFornecedor, documentoValido, exibirDocumento } from "@/lib/dossie";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   Building2, CalendarDays, CalendarRange, Car, Fuel, Hotel, Megaphone, Phone, Plane, Receipt, ShieldCheck, Utensils, BookOpen, Briefcase, Calendar, Tags, Search, ExternalLink,
@@ -142,7 +142,7 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
             <ol className="mt-3 space-y-1 text-sm">{fornecedores.slice(0, 10).map((f) => (
               <li key={f.chave}>
                 <Button variant="ghost" type="button" aria-pressed={forn?.chave === f.chave} onClick={() => { setForn(forn?.chave === f.chave ? null : { chave: f.chave, nome: f.nome }); setN(20); }} className={`grid h-auto w-full whitespace-normal rounded-md grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-b border-border p-1 text-left ${forn?.chave === f.chave ? "bg-secondary" : "hover:bg-secondary"}`}>
-                  <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{f.cnpjCpf || "documento não informado"} · {f.notas} {f.notas === 1 ? "nota" : "notas"}{f.estornos > 0 && ` · estornos ${brl(f.estornos)}`}</span></span>
+                  <span className="min-w-0"><span className="block break-words font-medium">{f.nome}</span><span className="block text-xs text-muted-foreground">{exibirDocumento(f.cnpjCpf)} · {f.notas} {f.notas === 1 ? "nota" : "notas"}{f.estornos > 0 && ` · estornos ${brl(f.estornos)}`}</span></span>
                   <span className="whitespace-nowrap text-right font-medium">{brl(f.total)}<span className="block text-xs font-normal text-muted-foreground">{f.parte == null ? "saldo não positivo" : `${f.parte.toFixed(1).replace(".", ",")}% do total líquido`}</span></span>
                 </Button>
                 {documentoValido(f.cnpjCpf) && <Link to="/fornecedor/$cnpj" params={{ cnpj: documentoFornecedor(f.cnpjCpf) }} search={{ ano: 0, casa: "", pagina: 1, ordem: "recentes" }} className="link-evidence inline-flex min-h-8 items-center gap-1 text-xs">Ver dossiê do fornecedor<ExternalLink className="h-3 w-3" aria-hidden /></Link>}
@@ -163,8 +163,8 @@ export function ExploradorDespesas({ despesas, titulo, embutido = false }: { des
                   <p className="break-words font-medium">{d.fornecedor || "Fornecedor não informado"}</p>
                   {documentoValido(d.cnpjCpf) && <Link to="/fornecedor/$cnpj" params={{ cnpj: documentoFornecedor(d.cnpjCpf) }} search={{ ano: 0, casa: "", pagina: 1, ordem: "recentes" }} className="link-evidence inline-flex min-h-8 items-center text-xs">Ver dossiê do fornecedor</Link>}
                   <p className="text-xs text-muted-foreground">{d.data ? d.data.slice(0, 10).split("-").reverse().join("/") : `${MESES[d.mes - 1] ?? ""}/${d.ano}`}</p>
-                  <p className="hidden break-words text-xs text-muted-foreground md:block">{d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p>
-                  <details className="mt-1 text-xs md:hidden"><summary className="cursor-pointer font-medium text-primary">Detalhes da nota</summary><p className="mt-1 break-words text-muted-foreground">{d.tipo}{d.cnpjCpf && ` · ${d.cnpjCpf}`}</p></details>
+                  <p className="hidden break-words text-xs text-muted-foreground md:block">{d.tipo}{d.cnpjCpf && ` · ${exibirDocumento(d.cnpjCpf)}`}</p>
+                  <details className="mt-1 text-xs md:hidden"><summary className="cursor-pointer font-medium text-primary">Detalhes da nota</summary><p className="mt-1 break-words text-muted-foreground">{d.tipo}{d.cnpjCpf && ` · ${exibirDocumento(d.cnpjCpf)}`}</p></details>
                 </div>
                 <div className="text-right">
                   <p className="whitespace-nowrap font-medium tabular-nums">{brl(d.valor)}</p>

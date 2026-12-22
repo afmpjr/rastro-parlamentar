@@ -45,18 +45,27 @@ export function duplaDivergiu(votos: string[], a: number, b: number) {
 /** Algum dos parlamentares comparados não aparece na lista oficial de votos dessa votação. */
 export const comAusencia = (votos: string[]) => votos.some((v) => !v);
 
-export type ItemRanking = { nome: string; partido: string; uf: string; pct: number };
+export type ItemRanking = { nome: string; partido: string; uf: string; pct: number; comum?: number };
 
 /** Texto curto para copiar ou mandar no WhatsApp com o resultado do teste. */
 export function textoResultado({ casa, ano, respondidas, ranking, url }: { casa: "camara" | "senado"; ano: number; respondidas: number; ranking: ItemRanking[]; url: string }) {
   const quem = casa === "camara" ? "deputados" : "senadores";
-  const top = ranking.slice(0, 3).map((p, i) => `${i + 1}. ${p.nome} (${p.partido}-${p.uf}) — ${p.pct}%`);
+  const top = ranking.slice(0, 3).map((p, i) => `${i + 1}. ${p.nome} (${p.partido}-${p.uf}) — ${p.pct}%${p.comum ? ` (${p.comum} votações em comum)` : ""}`);
   return [
     `Fiz o teste de compatibilidade do Plenário Aberto com ${respondidas} votações reais de ${ano}.`,
     top.length ? `Os ${quem} que mais votaram como eu:` : `Nenhum dos ${quem} votou em votações suficientes para comparar.`,
     ...top,
     `Faça o seu: ${url}`,
   ].join("\n");
+}
+
+/** Versão enxuta dentro de 280 caracteres para X/Twitter, sem enviar respostas individuais. */
+export function textoResultadoX({ casa, ano, respondidas, ranking, url }: { casa: "camara" | "senado"; ano: number; respondidas: number; ranking: ItemRanking[]; url: string }) {
+  const quem = casa === "camara" ? "deputado(a)" : "senador(a)";
+  const primeiro = ranking[0];
+  if (!primeiro) return `Fiz o teste de compatibilidade do Plenário Aberto com ${respondidas} votações reais de ${ano}. Faça o seu: ${url}`;
+  const base = `Teste do Plenário Aberto (${ano}, ${respondidas} votações): maior afinidade com ${primeiro.nome} (${primeiro.partido}-${primeiro.uf}), ${primeiro.pct}%${primeiro.comum ? ` em ${primeiro.comum} votações` : ""} como ${quem}.`;
+  return `${base.slice(0, 220)} ${url}`;
 }
 
 /**

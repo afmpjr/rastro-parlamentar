@@ -15,10 +15,15 @@ import { estadoEmendas } from "@/lib/filtros-emendas";
 import { AutorEmendas } from "@/components/AutorEmendas";
 
 const q = (f: FiltroEmendas) => queryOptions({ queryKey: ["emendas", f], queryFn: () => buscarEmendas({ data: f }), staleTime: 3600_000 });
+type BuscaEmendas = { ano: number; uf: string; municipio: string; autor: string; area?: string };
+const ATALHOS_AREA = ["Saúde", "Educação", "Urbanismo", "Assistência social", "Segurança pública", "Transporte"];
 
 export const Route = createFileRoute("/emendas")({
-  validateSearch: (s: Record<string, unknown>): FiltroEmendas => ({ ano: Number(s["ano"]) || 0, uf: String(s["uf"] ?? ""), municipio: String(s["municipio"] ?? ""), autor: String(s["autor"] ?? "") }),
-  loaderDeps: ({ search }) => search,
+  validateSearch: (s: Record<string, unknown>): BuscaEmendas => {
+    const area = String(s["area"] ?? "").trim().slice(0, 80);
+    return { ano: Number(s["ano"]) || 0, uf: String(s["uf"] ?? ""), municipio: String(s["municipio"] ?? ""), autor: String(s["autor"] ?? ""), ...(area ? { area } : {}) };
+  },
+  loaderDeps: ({ search }): FiltroEmendas => ({ ano: search.ano, uf: search.uf, municipio: search.municipio, autor: search.autor, area: search.area ?? "" }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(q(deps)),
   head: () => ({ meta: [
     { title: "Emendas parlamentares — Plenário Aberto" },
@@ -72,18 +77,23 @@ function Tabela({ titulo, itens, aoClicar, fixavel }: { titulo: string; itens: G
 
 function Pagina() {
   const f = Route.useSearch();
+  const area = f.area ?? "";
+  const filtroAtual: FiltroEmendas = { ano: f.ano, uf: f.uf, municipio: f.municipio, autor: f.autor, area };
   const nav = useNavigate({ from: "/emendas" });
-  const { data } = useSuspenseQuery(q(f));
+  const { data } = useSuspenseQuery(q(filtroAtual));
   const [mun, setMun] = useState(f.municipio), [aut, setAut] = useState(f.autor);
-  const ir = (p: Partial<FiltroEmendas>) => nav({ search: (s) => ({ ...s, ...p }) });
+  const ir = (p: Partial<BuscaEmendas>) => nav({ search: (s) => ({ ...s, ...p }) });
   const chips = [
     ...(f.ano === -1 ? [{ rotulo: "Todos os anos", aoRemover: () => ir({ ano: 0 }) }] : f.ano ? [{ rotulo: `Ano: ${f.ano}`, aoRemover: () => ir({ ano: 0 }) }] : []),
     ...(f.uf ? [{ rotulo: NOMES_UF[f.uf] ?? f.uf, aoRemover: () => ir({ uf: "" }) }] : []),
     ...(f.municipio ? [{ rotulo: `Cidade: ${f.municipio}`, aoRemover: () => { setMun(""); ir({ municipio: "" }); } }] : []),
     ...(f.autor ? [{ rotulo: `Autor: ${f.autor}`, aoRemover: () => { setAut(""); ir({ autor: "" }); } }] : []),
+    ...(area ? [{ rotulo: `Área: ${area}`, aoRemover: () => ir({ area: "" }) }] : []),
   ];
-  const limpar = () => { setMun(""); setAut(""); nav({ search: { ano: 0, uf: "", municipio: "", autor: "" } }); };
+  const limpar = () => { setMun(""); setAut(""); nav({ search: { ano: 0, uf: "", municipio: "", autor: "", area: "" } }); };
   const enviar = (e: FormEvent) => { e.preventDefault(); ir({ municipio: mun, autor: aut }); };
+  const nomesAreas = new Set(data.areas.map((a) => a.nome));
+  const atalhos = ATALHOS_AREA.filter((a) => nomesAreas.has(a));
   const conteudo = (
     <div>
       <p className="label-caps">Para onde foi o dinheiro</p>
@@ -96,6 +106,15 @@ function Pagina() {
         <input aria-label="Parlamentar" placeholder="Parlamentar ou bancada" value={aut} onChange={(e) => setAut(e.target.value)} className={`border bg-card px-3 py-2 ${f.autor ? "border-primary ring-1 ring-primary" : "border-input"}`} />
         <Button type="submit" className="min-h-10">Buscar</Button>
       </form>
+      {atalhos.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por área temática">
+          <span className="text-sm text-muted-foreground">Área:</span>
+          <button type="button" aria-pressed={!area} onClick={() => ir({ area: "" })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${!area ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>Todas</button>
+          {atalhos.map((nomeArea) => (
+            <button key={nomeArea} type="button" aria-pressed={area === nomeArea} onClick={() => ir({ area: area === nomeArea ? "" : nomeArea })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${area === nomeArea ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>{nomeArea}</button>
+          ))}
+        </div>
+      )}
       <FiltrosAtivos chips={chips} aoLimpar={limpar} />
       <ResumoDinheiro empenhado={data.empenhado} pago={data.pago} qtd={data.qtd} />
       <AutorEmendas autor={data.autores.length === 1 ? data.autores[0]?.nome ?? f.autor : f.autor} uf={f.uf} />
@@ -116,10 +135,10 @@ function Pagina() {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Tabela titulo="Quem mais destinou" itens={data.autores} aoClicar={(n) => { setAut(n); ir({ autor: n }); }} />
         <Tabela titulo="Municípios que mais receberam" itens={data.municipios} aoClicar={(n) => { setMun(n); ir({ municipio: n }); }} />
-        <Tabela titulo="Por área" itens={data.areas} fixavel="emendas-areas-fixas" />
+        <Tabela titulo="Por área" itens={data.areas} aoClicar={(n) => ir({ area: area === n ? "" : n })} fixavel="emendas-areas-fixas" />
         <Tabela titulo="Por tipo de emenda" itens={data.tipos} />
       </div>
-      <GuiaFiscalizacao municipio={f.municipio} uf={f.uf} autor={f.autor} ano={data.ano} empenhado={data.empenhado} pago={data.pago} />
+      <GuiaFiscalizacao municipio={f.municipio} uf={f.uf} autor={f.autor} ano={data.ano} area={area} empenhado={data.empenhado} pago={data.pago} />
       <Fontes fontes={data.fontes} />
     </div>
   );

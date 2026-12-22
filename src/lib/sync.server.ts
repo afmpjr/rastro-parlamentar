@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Unzip, UnzipInflate } from "fflate";
 import { TIPOS_INDICE } from "./situacao";
+import { bancoPublico } from "./dados.server";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -14,8 +15,7 @@ type Despesa = {
 };
 
 async function admin(): Promise<Admin> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin;
+  return bancoPublico();
 }
 async function texto(url: string) {
   const r = await fetch(url, { headers: { accept: "application/json" } });
@@ -29,6 +29,9 @@ async function emLotes<T>(itens: T[], tamanho: number, fn: (lote: T[]) => Promis
 }
 async function iniciar(fonte: string, url: string) {
   const db = await admin();
+  // Marca coletas interrompidas há mais de 1 hora como erro para não deixarem o painel travado.
+  const limite = new Date(Date.now() - 3600_000).toISOString();
+  await db.from("coletas").update({ status: "erro", mensagem: "Coleta interrompida antes da conclusão.", concluido_em: new Date().toISOString() }).eq("status", "executando").lt("iniciado_em", limite);
   const { data, error } = await db.from("coletas").insert({ fonte, url, status: "executando" }).select("id").single();
   if (error) throw error;
   return data.id;
@@ -111,7 +114,8 @@ export async function sincronizarCeap(ano: number) {
           cnpj_cpf: g("txtCNPJCPF"), valor: Number(g("vlrLiquido").replace(",", ".")) || 0, documento_url: g("urlDocumento") || null,
         };
         if (!base.fornecedor || base.mes < 1 || base.mes > 12) continue;
-        lote.push({ ...base, linha_hash: hash([base, g("ideDocumento"), g("numDocumento"), ordem++]) });
+        const ideDoc = g("ideDocumento").trim();
+        lote.push({ ...base, linha_hash: hash(ideDoc ? [base, ideDoc] : [base, g("numDocumento"), ordem++]) });
         if (lote.length >= 500) await descarregar();
       }
     };

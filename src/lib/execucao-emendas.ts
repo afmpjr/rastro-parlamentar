@@ -9,9 +9,9 @@ export function execucaoEmendas(empenhado: number, pago: number) {
   };
 }
 
-export function pedidoEmendas(d: { municipio: string; uf: string; autor: string; ano: number; empenhado: number; pago: number }) {
+export function pedidoEmendas(d: { municipio: string; uf: string; autor: string; ano: number; area?: string; empenhado: number; pago: number }) {
   const periodo = d.ano === -1 ? "todos os anos disponíveis na consulta" : `o exercício ${d.ano}`;
-  return `Solicito, pela Lei de Acesso à Informação, informações sobre as emendas parlamentares relacionadas a ${d.municipio || "todos os municípios do recorte"}${d.uf ? ` (${d.uf})` : ""}, para ${periodo}${d.autor ? `, com autoria filtrada por ${d.autor}` : ""}.
+  return `Solicito, pela Lei de Acesso à Informação, informações sobre as emendas parlamentares relacionadas a ${d.municipio || "todos os municípios do recorte"}${d.uf ? ` (${d.uf})` : ""}, para ${periodo}${d.area ? `, na área de ${d.area}` : ""}${d.autor ? `, com autoria filtrada por ${d.autor}` : ""}.
 
 A consulta apresenta valores agregados de R$ ${d.empenhado.toFixed(2)} empenhados e R$ ${d.pago.toFixed(2)} pagos. Solicito a identificação das emendas e instrumentos correspondentes, os beneficiários (nome e CNPJ), as finalidades, datas e valores dos pagamentos, o órgão responsável e os documentos disponíveis sobre contratos, execução e prestação de contas. Para eventual diferença entre empenho e pagamento, solicito a situação atual e o motivo documentado, se existente.
 

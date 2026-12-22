@@ -37,7 +37,7 @@ function Fornecedor() {
   return <article className="min-w-0">
     <p className="label-caps flex items-center gap-2"><Building2 className="h-4 w-4" aria-hidden />Dossiê do fornecedor</p>
     <h1 className="mt-2 break-words font-display text-3xl font-bold sm:text-4xl">{data.nome || "Fornecedor sem registros na base"}</h1>
-    <p className="mt-2 font-mono text-sm">{cnpj.length === 11 ? "CPF" : "CNPJ"}: {formatarDocumento(data.documento)}</p>
+    <p className="mt-2 font-mono text-sm">CNPJ: {formatarDocumento(data.documento)}</p>
     <p className="mt-3 max-w-3xl text-sm text-muted-foreground">Valores de despesas reembolsadas pela cota parlamentar, não o faturamento completo do fornecedor nem todos os contratos públicos. Os nomes são os informados nas notas, não uma consulta cadastral à Receita.</p>
     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
       {cnpj.length === 14 && <a className="link-evidence inline-flex items-center gap-1" href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp" target="_blank" rel="noreferrer">Consultar CNPJ na Receita<ExternalLink className="h-3 w-3" aria-hidden /></a>}

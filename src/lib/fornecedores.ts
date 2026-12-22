@@ -4,8 +4,13 @@ export type GrupoFornecedor = { chave: string; nome: string; cnpjCpf: string; to
 
 const digitos = (t: string) => t.replace(/\D/g, "");
 
-/** Notas do mesmo CNPJ/CPF contam para o mesmo fornecedor, mesmo com o nome escrito de formas diferentes. Sem documento, vale o nome. */
-export const chaveFornecedor = (n: { fornecedor: string; cnpjCpf: string }) => digitos(n.cnpjCpf) || `nome:${n.fornecedor.trim().toUpperCase()}`;
+/** Notas do mesmo CNPJ/CPF completo contam para o mesmo fornecedor. Documento mascarado ou incompleto agrupa pelo nome para evitar colisões. */
+export function chaveFornecedor(n: { fornecedor: string; cnpjCpf: string }) {
+  const bruto = n.cnpjCpf.trim();
+  const d = digitos(bruto);
+  if (!bruto.includes("*") && (d.length === 14 || d.length === 11)) return d;
+  return `nome:${n.fornecedor.trim().toUpperCase()}`;
+}
 
 /** Soma por fornecedor, do maior para o menor; "parte" é a fatia (0 a 100) no total das notas recebidas. */
 export function agruparFornecedores(notas: NotaFornecedor[]): GrupoFornecedor[] {

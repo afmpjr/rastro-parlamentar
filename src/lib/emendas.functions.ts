@@ -2,18 +2,29 @@ import { createServerFn } from "@tanstack/react-start";
 import { estadoEmendas } from "./filtros-emendas";
 import type { Fonte } from "./fontes.functions";
 
-export type FiltroEmendas = { ano: number; uf: string; municipio: string; autor: string };
+export type FiltroEmendas = { ano: number; uf: string; municipio: string; autor: string; area: string };
 type Grupo = { nome: string; empenhado: number; pago: number; qtd: number };
-const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim().replace(/[\\%_]/g, "");
+function validarAno(valor: unknown) {
+  const n = Math.floor(Number(valor) || 0);
+  if (n === -1 || n === 0) return n;
+  return n >= 2000 && n <= 2100 ? n : 0;
+}
 
 export const buscarEmendas = createServerFn({ method: "GET" })
-  .inputValidator((d: FiltroEmendas) => ({ ano: Number(d.ano) || 0, uf: estadoEmendas(String(d.uf ?? "").slice(0, 40)), municipio: String(d.municipio ?? "").slice(0, 80), autor: String(d.autor ?? "").slice(0, 80) }))
+  .inputValidator((d: Partial<FiltroEmendas>) => ({
+    ano: validarAno(d.ano),
+    uf: estadoEmendas(String(d.uf ?? "").slice(0, 40)),
+    municipio: String(d.municipio ?? "").slice(0, 80),
+    autor: String(d.autor ?? "").slice(0, 80),
+    area: String(d.area ?? "").trim().slice(0, 80),
+  }))
   .handler(async ({ data }) => {
     const { bancoPublico } = await import("./dados.server");
     const { URL_EMENDAS } = await import("./emendas.server");
     const db = await bancoPublico();
     const [{ data: r, error }, { data: coleta }] = await Promise.all([
-      db.rpc("resumo_emendas", { p_ano: data.ano, p_uf: data.uf, p_municipio: norm(data.municipio), p_autor: norm(data.autor) }),
+      db.rpc("resumo_emendas_area", { p_ano: data.ano, p_uf: data.uf, p_municipio: norm(data.municipio), p_autor: norm(data.autor), p_area: data.area }),
       db.from("coletas").select("concluido_em").eq("fonte", "emendas").eq("status", "sucesso").order("concluido_em", { ascending: false }).limit(1).maybeSingle(),
     ]);
     if (error) { console.error("Falha ao ler emendas", error); throw new Error("Não foi possível ler as emendas guardadas."); }

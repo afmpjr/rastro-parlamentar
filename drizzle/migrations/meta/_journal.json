@@ -85,6 +85,13 @@
       "when": 1797601587065,
       "tag": "0011_filtro_area_emendas_e_ranking_fornecedores",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797939314072,
+      "tag": "0012_fornecedores_coletas_concluidas_e_protecao_cpf",
+      "breakpoints": true
     }
   ]
 }
