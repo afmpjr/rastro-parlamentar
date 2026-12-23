@@ -5,6 +5,15 @@ Cidadãos sabem o que seus parlamentares federais fazem e gastam com dinheiro p�
 Métrica: pessoas que abrem o perfil de um parlamentar a cada semana.
 
 ## MVP — consolidação e publicação
+### Entrega atual — experiência cívica e portabilidade
+- [x] Rodar três revisões independentes: infraestrutura (Jeferson), código/banco (Felipe), segurança/compliance (Victor).
+- [ ] Validar filtro de área, guia cidadão, cobrança de projetos, ranking de empresas e destaque/compartilhamento de afinidade.
+- [ ] Validar publicação atômica de coletas e proteção de CPFs no navegador.
+- [ ] Introduzir contratos de persistência e injeção de dependência; preservar Lovable Cloud como adaptador ativo.
+- [ ] Preparar Docker/Node de produção e documentação dos limites de portabilidade.
+- [ ] Homologar adaptadores MySQL/MariaDB e MongoDB com instâncias e credenciais de destino (aguarda ambientes do usuário; não usar conexão fictícia).
+- [ ] Validar entrega no navegador, testes e revisão independente de código.
+
 ### Entrega integrada — fornecedores e notícias
 - [x] Validar renovação visual de painel cívico: base global, início, estado, fontes e navegação em computador e celular; 78 testes passaram.
 - [x] Integrar governador na página do estado; conferir MT no computador e celular, período eleitoral e links para perfil e emendas.

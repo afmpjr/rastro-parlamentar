@@ -71,7 +71,7 @@ export async function sincronizarParlamentares() {
 
 async function gravarDespesas(db: Admin, despesas: Despesa[], coleta: number) {
   await emLotes(despesas, 500, async (lote) => {
-    const { error } = await db.from("despesas").upsert(lote.map((d) => ({ ...d, coleta_id: coleta })));
+    const { error } = await db.from("despesas_carga").upsert(lote.map((d) => ({ ...d, coleta_id: coleta })), { onConflict: "coleta_id,casa,linha_hash" });
     if (error) throw error;
   });
   const fornecedores = [...new Map(despesas.filter((d) => d.cnpj_cpf).map((d) => [`${d.casa}:${d.cnpj_cpf}`, { casa: d.casa, cnpj_cpf: d.cnpj_cpf, nome: d.fornecedor, atualizado_em: new Date().toISOString() }])).values()];
@@ -140,11 +140,9 @@ export async function sincronizarCeap(ano: number) {
       })().catch(reject);
     });
     await descarregar();
-    // Só substitui o ano depois de uma coleta completa e válida.
-    const { error: limpeza } = await db.from("despesas").delete().eq("casa", "camara").eq("ano", ano).neq("coleta_id", coleta);
-    if (limpeza) throw limpeza;
     const h = resumo.digest("hex");
-    await terminar(coleta, "sucesso", total, h);
+    const { error: publicacao } = await db.rpc("publicar_despesas", { p_coleta: coleta, p_casa: "camara", p_ano: ano, p_hash: h });
+    if (publicacao) throw publicacao;
     return { etapa: `ceap-${ano}`, registros: total, hash: h };
   } catch (e) {
     await terminar(coleta, "erro", total, null, erro(e));
@@ -168,10 +166,9 @@ export async function sincronizarCeaps(ano: number) {
     }).filter((d) => d.parlamentar_id && d.fornecedor && d.mes >= 1 && d.mes <= 12);
     const db = await admin();
     await gravarDespesas(db, despesas, coleta);
-    const { error: limpeza } = await db.from("despesas").delete().eq("casa", "senado").eq("ano", ano).neq("coleta_id", coleta);
-    if (limpeza) throw limpeza;
     const h = createHash("sha256").update(bruto).digest("hex");
-    await terminar(coleta, "sucesso", despesas.length, h);
+    const { error: publicacao } = await db.rpc("publicar_despesas", { p_coleta: coleta, p_casa: "senado", p_ano: ano, p_hash: h });
+    if (publicacao) throw publicacao;
     return { etapa: `ceaps-${ano}`, registros: despesas.length, hash: h };
   } catch (e) {
     await terminar(coleta, "erro", 0, null, erro(e));
@@ -186,10 +183,9 @@ export async function sincronizarEmendas() {
     const linhas = await baixarResumo();
     if (linhas.length < 1000) throw new Error("Arquivo de emendas veio incompleto");
     const db = await admin();
-    const { data: max } = await db.from("emendas").select("id").order("id", { ascending: false }).limit(1).maybeSingle();
-    await emLotes(linhas, 2000, async (lote) => { const { error } = await db.from("emendas").insert(lote); if (error) throw error; });
-    if (max) { const { error } = await db.from("emendas").delete().lte("id", max.id); if (error) throw error; }
-    await terminar(coleta, "sucesso", linhas.length, hash(linhas.length + ":" + linhas.reduce((s, l) => s + l.empenhado, 0)), "Emendas parlamentares (resumo por autor, município e área)");
+    await emLotes(linhas, 2000, async (lote) => { const { error } = await db.from("emendas_carga").insert(lote.map((l) => ({ ...l, coleta_id: coleta }))); if (error) throw error; });
+    const { error: publicacao } = await db.rpc("publicar_emendas", { p_coleta: coleta, p_hash: hash(linhas.length + ":" + linhas.reduce((s, l) => s + l.empenhado, 0)) });
+    if (publicacao) throw publicacao;
     return { registros: linhas.length };
   } catch (e) { await terminar(coleta, "erro", 0, null, erro(e)); throw e; }
 }

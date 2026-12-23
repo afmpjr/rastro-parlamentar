@@ -105,6 +105,52 @@ export type Database = {
           },
         ]
       }
+      despesas_carga: {
+        Row: {
+          ano: number
+          casa: string
+          categoria: string
+          cnpj_cpf: string
+          coleta_id: number
+          data: string
+          documento_url: string | null
+          fornecedor: string
+          linha_hash: string
+          mes: number
+          parlamentar_id: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          casa: string
+          categoria: string
+          cnpj_cpf?: string
+          coleta_id: number
+          data?: string
+          documento_url?: string | null
+          fornecedor: string
+          linha_hash: string
+          mes: number
+          parlamentar_id: string
+          valor: number
+        }
+        Update: {
+          ano?: number
+          casa?: string
+          categoria?: string
+          cnpj_cpf?: string
+          coleta_id?: number
+          data?: string
+          documento_url?: string | null
+          fornecedor?: string
+          linha_hash?: string
+          mes?: number
+          parlamentar_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
       emendas: {
         Row: {
           ano: number
@@ -137,6 +183,46 @@ export type Database = {
           empenhado?: number
           funcao?: string
           id?: never
+          municipio?: string
+          pago?: number
+          qtd?: number
+          tipo?: string
+          uf?: string
+        }
+        Relationships: []
+      }
+      emendas_carga: {
+        Row: {
+          ano: number
+          autor: string
+          coleta_id: number
+          empenhado: number
+          funcao: string
+          municipio: string
+          pago: number
+          qtd: number
+          tipo: string
+          uf: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          autor: string
+          coleta_id: number
+          empenhado: number
+          funcao: string
+          municipio: string
+          pago: number
+          qtd: number
+          tipo: string
+          uf: string
+        }
+        Update: {
+          ano?: number
+          autor?: string
+          coleta_id?: number
+          empenhado?: number
+          funcao?: string
           municipio?: string
           pago?: number
           qtd?: number
@@ -298,6 +384,19 @@ export type Database = {
           p_tipo: string
         }
         Returns: Json
+      }
+      publicar_despesas: {
+        Args: {
+          p_ano: number
+          p_casa: string
+          p_coleta: number
+          p_hash: string
+        }
+        Returns: number
+      }
+      publicar_emendas: {
+        Args: { p_coleta: number; p_hash: string }
+        Returns: number
       }
       ranking_fornecedores: {
         Args: { p_ano: number; p_casa: string }

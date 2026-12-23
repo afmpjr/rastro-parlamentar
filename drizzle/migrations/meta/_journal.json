@@ -92,6 +92,13 @@
       "when": 1797939314072,
       "tag": "0012_fornecedores_coletas_concluidas_e_protecao_cpf",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798031562367,
+      "tag": "0013_publicacao_atomica_de_coletas",
+      "breakpoints": true
     }
   ]
 }

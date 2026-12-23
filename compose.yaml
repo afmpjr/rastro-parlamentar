@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:?Configure o endereço do serviço de dados compatível}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Configure a credencial de servidor no ambiente externo}
+      PREFERENCIA_SESSION_SECRET: ${PREFERENCIA_SESSION_SECRET:?Configure um segredo de sessão forte}
+      LOVABLE_CRON_SECRET: ${LOVABLE_CRON_SECRET:?Configure o segredo do agendador}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
