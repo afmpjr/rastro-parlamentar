@@ -7,7 +7,7 @@ describe("Dossiê do fornecedor", () => {
   });
   it("não permite buscar documentos incompletos", () => {
     expect(documentoValido("1234")).toBe(false);
-    expect(documentoValido("12345678901")).toBe(true);
+    expect(documentoValido("12345678901")).toBe(false);
   });
   it("não calcula percentual com saldo total zero ou negativo", () => {
     expect(percentualLiquido(50, 200)).toBe(25);

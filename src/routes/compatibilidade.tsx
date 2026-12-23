@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { HeartHandshake, ThumbsUp, ThumbsDown, SkipForward, RotateCcw, Copy, Check, Share2 } from "lucide-react";
-import { naturezaVotacao, oQueSeDecidia, textoResultado } from "@/lib/filtros-votacao";
+import { naturezaVotacao, oQueSeDecidia, textoResultado, textoResultadoX } from "@/lib/filtros-votacao";
 import { votacoesDoTeste, calcularCompatibilidade } from "@/lib/alinhamento.functions";
 import { Fontes, Selo } from "@/components/Fontes";
 import { Escolha } from "@/components/Escolha";
@@ -52,6 +52,7 @@ function Teste() {
   const texto = () => textoResultado({ casa, ano, respondidas: validas, ranking: rank, url: `${window.location.origin}/compatibilidade` });
   const copiar = async () => { try { await navigator.clipboard.writeText(texto()); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { setCopiado(false); } };
   const whatsapp = () => window.open(`https://wa.me/?text=${encodeURIComponent(texto())}`, "_blank", "noopener,noreferrer");
+  const compartilharX = () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(textoResultadoX({ casa, ano, respondidas: validas, ranking: rank, url: `${window.location.origin}/compatibilidade` }))}`, "_blank", "noopener,noreferrer");
   return (
     <div>
       <h1 className="flex items-center gap-3 text-4xl font-bold"><HeartHandshake className="h-8 w-8 text-primary" aria-hidden />Teste de compatibilidade</h1>
@@ -99,6 +100,25 @@ function Teste() {
             <h2 className="flex items-center gap-2 text-2xl font-bold">Quem vota como você <Selo tipo="calculo" explica="Para cada parlamentar, contamos em quantas das votações que você respondeu ele votou Sim ou Não, e em quantas o voto foi igual ao seu. Ausências e abstenções não contam. Só aparece quem votou em pelo menos 3 delas." /></h2>
             <Escolha className="w-48" rotulo="Estado" value={uf} onChange={setUf} opcoes={[{ v: "", l: "Todos os estados" }, ...ufs.map((u) => ({ v: u, l: u }))]} />
           </div>
+          {rank.length > 0 && <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {[{ rotulo: "Maior afinidade neste recorte", p: rank[0] }, { rotulo: "Menor afinidade neste recorte", p: rank[rank.length - 1] }].map(({ rotulo, p }) => p && <div key={rotulo} className="rounded-lg border border-border bg-card p-4 shadow-card">
+                <p className="label-caps">{rotulo}</p>
+                <p className="mt-2 text-lg font-semibold">{casa === "camara" ? <Link to="/deputado/$id" params={{ id: p.id }} className="text-primary underline">{p.nome}</Link> : <Link to="/senador/$id" params={{ id: p.id }} className="text-primary underline">{p.nome}</Link>}</p>
+                <p className="text-sm text-muted-foreground">{p.partido}-{p.uf}</p>
+                <p className="mt-2 text-2xl font-bold">{p.pct}% <span className="text-sm font-normal text-muted-foreground">· {p.iguais} de {p.comum} votações em comum</span></p>
+              </div>)}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Afinidade neste conjunto de votações, não identidade ideológica nem recomendação de voto. Empates podem ter vários parlamentares.</p>
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-secondary p-3">
+              <Share2 className="h-4 w-4 text-primary" aria-hidden />
+              <span className="mr-2 text-sm font-semibold">Compartilhar meu resultado{uf && ` (${uf})`}</span>
+              <button type="button" onClick={() => void copiar()} className="inline-flex min-h-9 items-center gap-1 border border-border bg-card px-3 py-1 text-sm font-medium">{copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copiado ? "Copiado!" : "Copiar texto"}</button>
+              <button type="button" onClick={whatsapp} className="inline-flex min-h-9 items-center gap-1 bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Enviar pelo WhatsApp</button>
+              <button type="button" onClick={compartilharX} className="inline-flex min-h-9 items-center gap-1 border border-border bg-card px-3 py-1 text-sm font-medium">Compartilhar no X</button>
+              <span className="sr-only" aria-live="polite">{copiado ? "Resultado copiado" : ""}</span>
+            </div>
+          </>}
           <ol className="mt-3 divide-y divide-border">
             {rank.slice(0, 50).map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 py-2">
@@ -109,15 +129,6 @@ function Teste() {
               </li>
             ))}
           </ol>
-          {rank.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 border border-border bg-secondary p-3">
-              <Share2 className="h-4 w-4 text-primary" aria-hidden />
-              <span className="mr-2 text-sm font-semibold">Compartilhar meu resultado{uf && ` (${uf})`}</span>
-              <button type="button" onClick={() => void copiar()} className="inline-flex min-h-9 items-center gap-1 border border-border bg-card px-3 py-1 text-sm font-medium">{copiado ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}{copiado ? "Copiado!" : "Copiar texto"}</button>
-              <button type="button" onClick={whatsapp} className="inline-flex min-h-9 items-center gap-1 bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">Enviar pelo WhatsApp</button>
-              <span className="sr-only" aria-live="polite">{copiado ? "Resultado copiado" : ""}</span>
-            </div>
-          )}
           {rank.length > 50 && <p className="mt-2 text-sm text-muted-foreground">Mostrando os 50 mais compatíveis{uf && ` de ${uf}`}. Os menos compatíveis estão no fim da lista completa.</p>}
           {rank.length > 0 && <p className="mt-2 text-sm">Menos compatível{uf && ` em ${uf}`}: {rank[rank.length - 1]!.nome} ({rank[rank.length - 1]!.pct}%)</p>}
         </section>

@@ -165,6 +165,7 @@ function Pagina() {
               </div>
               <div className="mt-1"><SeloSituacao situacao={p.situacao} data={p.dataSituacao} /></div>
               {p.situacao && <p className="mt-1 text-xs text-muted-foreground">Situação oficial: {p.situacao}{p.dataSituacao && ` · desde ${p.dataSituacao.split("-").reverse().join("/")}`}</p>}
+              {p.orgao && <p className="mt-1 text-xs font-medium text-primary">Órgão informado pela fonte: {p.orgao} · Abra para ver como acompanhar</p>}
               <p className="mt-1 line-clamp-2">{p.ementa}</p>
               {p.autoria && <p className="mt-1 text-sm text-muted-foreground">{p.autoria}</p>}
             </Link>

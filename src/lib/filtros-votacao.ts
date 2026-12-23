@@ -65,7 +65,8 @@ export function textoResultadoX({ casa, ano, respondidas, ranking, url }: { casa
   const primeiro = ranking[0];
   if (!primeiro) return `Fiz o teste de compatibilidade do Plenário Aberto com ${respondidas} votações reais de ${ano}. Faça o seu: ${url}`;
   const base = `Teste do Plenário Aberto (${ano}, ${respondidas} votações): maior afinidade com ${primeiro.nome} (${primeiro.partido}-${primeiro.uf}), ${primeiro.pct}%${primeiro.comum ? ` em ${primeiro.comum} votações` : ""} como ${quem}.`;
-  return `${base.slice(0, 220)} ${url}`;
+  const link = url.slice(0, 100);
+  return `${base.slice(0, Math.max(0, 279 - link.length))} ${link}`;
 }
 
 /**

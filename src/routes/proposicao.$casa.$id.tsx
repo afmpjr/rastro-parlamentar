@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ExternalLink, FileText, Users, UserCheck, GitCommitVertical, Vote, ScrollText, ChevronDown } from "lucide-react";
 import { detalheProposicao, votosCamara, type Votacao, type Pessoa } from "@/lib/proposicoes.functions";
 import { Fontes, Selo } from "@/components/Fontes";
+import { CobrancaProjeto } from "@/components/CobrancaProjeto";
 
 const q = (casa: string, id: string) => queryOptions({ queryKey: ["prop", casa, id], queryFn: () => detalheProposicao({ data: { casa, id } }), staleTime: 3600_000 });
 
@@ -51,6 +52,8 @@ function Prop() {
         <div className="sm:col-span-2"><dt className="label-caps">Situação atual</dt><dd>{d.situacao || "Não informada"}{d.dataSituacao && ` · ${br(d.dataSituacao)}`}</dd></div>
         <div><dt className="label-caps">{d.norma ? "Virou norma" : "Regime"}</dt><dd>{d.norma || d.regime || "—"}</dd></div>
       </dl>
+
+      <CobrancaProjeto identificacao={d.identificacao} casa={d.casa} situacao={d.situacao} dataSituacao={d.dataSituacao} orgao={d.orgaoAtual} relator={d.relatores.find((r) => r.id && (r.papel === "Relator(a) atual" || (d.casa === "senado" && !r.ate)))?.nome ?? ""} linkOficial={d.linkOficial} />
 
       <section className="mt-8">
         <h2 className={h2}><ScrollText className="h-5 w-5" aria-hidden />Resumo</h2>
