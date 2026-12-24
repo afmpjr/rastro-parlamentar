@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { jsonComPrazo } from "./prazo";
+import { exibirDocumento } from "./dossie";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -146,7 +147,7 @@ export const detalheSenador = createServerFn({ method: "GET" })
     const despesas = (await Promise.allSettled([ceapsAno(anoAtual), ceapsAno(anoAtual - 1)]))
       .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
       .filter((x) => String(x.codSenador) === data.id)
-      .map((x) => ({ data: x.data ?? "", ano: Number(x.ano), mes: Number(x.mes), tipo: x.tipoDespesa ?? "", fornecedor: x.fornecedor ?? "", cnpjCpf: x.cpfCnpj ?? "", valor: Number(x.valorReembolsado) || 0 }));
+      .map((x) => ({ data: x.data ?? "", ano: Number(x.ano), mes: Number(x.mes), tipo: x.tipoDespesa ?? "", fornecedor: x.fornecedor ?? "", cnpjCpf: exibirDocumento(x.cpfCnpj ?? ""), valor: Number(x.valorReembolsado) || 0 }));
     return {
       despesas,
       comissoes: comissoes as { sigla: string; nome: string; casa: string; participacao: string; inicio: string; fim: string | null }[],

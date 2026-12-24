@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { Unzip, UnzipInflate } from "fflate";
 import { TIPOS_INDICE } from "./situacao";
 import { bancoPublico } from "./dados.server";
+import { criarIdentidadeNota } from "./identidade-nota.server";
 
 const CAMARA = "https://dadosabertos.camara.leg.br/api/v2";
 const SENADO = "https://legis.senado.leg.br/dadosabertos";
@@ -94,7 +95,8 @@ export async function sincronizarCeap(ano: number) {
     if (!r.ok || !r.body) throw new Error(`Arquivo respondeu ${r.status}`);
     const db = await admin();
     const resumo = createHash("sha256");
-    let cab: string[] | null = null, resto = "", ordem = 0;
+    let cab: string[] | null = null, resto = "";
+    const identidade = criarIdentidadeNota();
     let lote: Despesa[] = [];
     const dec = new TextDecoder();
     const descarregar = async () => { if (lote.length) { await gravarDespesas(db, lote, coleta); total += lote.length; lote = []; } };
@@ -114,8 +116,7 @@ export async function sincronizarCeap(ano: number) {
           cnpj_cpf: g("txtCNPJCPF"), valor: Number(g("vlrLiquido").replace(",", ".")) || 0, documento_url: g("urlDocumento") || null,
         };
         if (!base.fornecedor || base.mes < 1 || base.mes > 12) continue;
-        const ideDoc = g("ideDocumento").trim();
-        lote.push({ ...base, linha_hash: hash(ideDoc ? [base, ideDoc] : [base, g("numDocumento"), ordem++]) });
+        lote.push({ ...base, linha_hash: identidade(v) });
         if (lote.length >= 500) await descarregar();
       }
     };
@@ -125,6 +126,7 @@ export async function sincronizarCeap(ano: number) {
         f.ondata = (err, chunk, final) => {
           if (err) return reject(err);
           cadeia = cadeia.then(() => processa(dec.decode(chunk, { stream: !final }), final)).then(() => descarregar());
+          cadeia.catch(reject);
           if (final) cadeia.then(() => resolve()).catch(reject);
         };
         f.start();
@@ -156,13 +158,14 @@ export async function sincronizarCeaps(ano: number) {
   try {
     const bruto = await texto(url);
     const dados = JSON.parse(bruto) as any[];
-    const despesas: Despesa[] = dados.map((x, ordem) => {
+    const identidade = criarIdentidadeNota();
+    const despesas: Despesa[] = dados.map((x) => {
       const base = {
         casa: "senado" as const, parlamentar_id: String(x.codSenador), ano: Number(x.ano), mes: Number(x.mes),
         data: String(x.data ?? "").slice(0, 10), categoria: String(x.tipoDespesa ?? ""), fornecedor: String(x.fornecedor ?? ""),
         cnpj_cpf: String(x.cpfCnpj ?? ""), valor: Number(x.valorReembolsado) || 0, documento_url: null,
       };
-      return { ...base, linha_hash: hash([base, ordem]) };
+      return { ...base, linha_hash: identidade(base) };
     }).filter((d) => d.parlamentar_id && d.fornecedor && d.mes >= 1 && d.mes <= 12);
     const db = await admin();
     await gravarDespesas(db, despesas, coleta);

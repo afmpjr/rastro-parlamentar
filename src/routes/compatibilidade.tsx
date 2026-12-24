@@ -56,7 +56,7 @@ function Teste() {
   return (
     <div>
       <h1 className="flex items-center gap-3 text-4xl font-bold"><HeartHandshake className="h-8 w-8 text-primary" aria-hidden />Teste de compatibilidade</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">Estas são votações reais e disputadas do plenário. Diga como você votaria e descubra quem votou mais parecido com você. Suas respostas ficam só neste aparelho.</p>
+      <p className="mt-2 max-w-2xl text-muted-foreground">Estas são votações reais e disputadas do plenário. Diga como você votaria e descubra quem votou mais parecido com você. Suas respostas são salvas neste aparelho e enviadas ao servidor para calcular o resultado; o compartilhamento só acontece quando você escolhe.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Escolha className="w-56" rotulo="Casa" value={casa} onChange={(v) => { setCasa(v as "camara" | "senado"); m.reset(); }} opcoes={[{ v: "camara", l: "Deputados (Câmara)" }, { v: "senado", l: "Senadores (Senado)" }]} />
         <Escolha className="w-28" rotulo="Ano" value={String(ano)} onChange={(v) => { setAno(Number(v)); m.reset(); }} opcoes={[ANO, ANO - 1, ANO - 2].map((a) => ({ v: String(a), l: String(a) }))} />

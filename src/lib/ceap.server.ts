@@ -1,4 +1,5 @@
 import { Unzip, UnzipInflate } from "fflate";
+import { exibirDocumento } from "./dossie";
 
 export type DespCeap = { data: string; ano: number; mes: number; tipo: string; fornecedor: string; cnpjCpf: string; valor: number; doc: string | null };
 const cache = new Map<string, { t: number; dados: DespCeap[] }>();
@@ -33,7 +34,7 @@ export async function despesasDoArquivo(ano: number, id: string): Promise<DespCe
       if (g("ideCadastro") !== id) continue;
       out.push({
         data: g("datEmissao").slice(0, 10), ano: Number(g("numAno")), mes: Number(g("numMes")), tipo: g("txtDescricao"), fornecedor: g("txtFornecedor"),
-        cnpjCpf: g("txtCNPJCPF"), valor: Number(g("vlrLiquido").replace(",", ".")) || 0, doc: g("urlDocumento") || null,
+        cnpjCpf: exibirDocumento(g("txtCNPJCPF")), valor: Number(g("vlrLiquido").replace(",", ".")) || 0, doc: g("urlDocumento") || null,
       });
     }
   };

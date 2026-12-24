@@ -50,7 +50,7 @@ export function GuiaFiscalizacao(props: { municipio: string; uf: string; autor: 
         <p className="mt-3 leading-relaxed text-muted-foreground">Este resumo não informa beneficiário/CNPJ, número individual da emenda, contrato ou endereço de obra. Peça esses dados antes de procurar a entrega na sua cidade.</p>
         <h3 className="mt-5 text-lg font-semibold">Quem faz o quê na prática?</h3>
         <ul className="mt-2 space-y-3 leading-relaxed">
-          <li><strong>1. Parlamentar (Brasília):</strong> indica e reserva a verba no orçamento federal. Sobre valores ainda não pagos, cobre o órgão federal responsável e peça esclarecimento ao gabinete.</li>
+          <li><strong>1. Parlamentar (Brasília):</strong> indica a destinação; o governo registra a reserva no orçamento federal. Sobre valores ainda não pagos, peça a situação documentada ao órgão federal responsável e esclarecimento ao gabinete.</li>
           <li><strong>2. Prefeitura ou Estado (execução local):</strong> quando o recurso é pago ao município, quem contrata médico, compra remédio ou executa a obra é a prefeitura (ou o beneficiário indicado).</li>
           <li><strong>3. Onde cobrar na sua cidade:</strong> procure a Ouvidoria ou e-SIC da prefeitura, a secretaria da área e a Câmara de Vereadores, que fiscaliza a aplicação local.</li>
         </ul>

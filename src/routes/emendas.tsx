@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useHydrated } from "@tanstack/react-router";
 import { ComNoticias } from "@/components/ColunaNoticias";
 import { ErroDeRota } from "@/components/ErroCarregamento";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -76,6 +76,7 @@ function Tabela({ titulo, itens, aoClicar, fixavel }: { titulo: string; itens: G
 }
 
 function Pagina() {
+  const hidratado = useHydrated();
   const f = Route.useSearch();
   const area = f.area ?? "";
   const filtroAtual: FiltroEmendas = { ano: f.ano, uf: f.uf, municipio: f.municipio, autor: f.autor, area };
@@ -109,9 +110,9 @@ function Pagina() {
       {atalhos.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por área temática">
           <span className="text-sm text-muted-foreground">Área:</span>
-          <button type="button" aria-pressed={!area} onClick={() => ir({ area: "" })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${!area ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>Todas</button>
+          <button type="button" disabled={!hidratado} aria-pressed={!area} onClick={() => ir({ area: "" })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${!area ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>Todas</button>
           {atalhos.map((nomeArea) => (
-            <button key={nomeArea} type="button" aria-pressed={area === nomeArea} onClick={() => ir({ area: area === nomeArea ? "" : nomeArea })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${area === nomeArea ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>{nomeArea}</button>
+            <button key={nomeArea} type="button" disabled={!hidratado} aria-pressed={area === nomeArea} onClick={() => ir({ area: area === nomeArea ? "" : nomeArea })} className={`min-h-8 rounded-md border px-3 py-1 text-sm ${area === nomeArea ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-primary"}`}>{nomeArea}</button>
           ))}
         </div>
       )}
@@ -135,7 +136,7 @@ function Pagina() {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Tabela titulo="Quem mais destinou" itens={data.autores} aoClicar={(n) => { setAut(n); ir({ autor: n }); }} />
         <Tabela titulo="Municípios que mais receberam" itens={data.municipios} aoClicar={(n) => { setMun(n); ir({ municipio: n }); }} />
-        <Tabela titulo="Por área" itens={data.areas} aoClicar={(n) => ir({ area: area === n ? "" : n })} fixavel="emendas-areas-fixas" />
+        <Tabela titulo={area ? "Por área · comparação antes do filtro de área" : "Por área"} itens={data.areas} aoClicar={(n) => ir({ area: area === n ? "" : n })} fixavel="emendas-areas-fixas" />
         <Tabela titulo="Por tipo de emenda" itens={data.tipos} />
       </div>
       <GuiaFiscalizacao municipio={f.municipio} uf={f.uf} autor={f.autor} ano={data.ano} area={area} empenhado={data.empenhado} pago={data.pago} />
