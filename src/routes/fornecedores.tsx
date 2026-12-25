@@ -46,6 +46,7 @@ function PaginaFornecedores() {
       <p className="label-caps flex items-center gap-2"><Building2 className="h-4 w-4" aria-hidden />Cota parlamentar (CEAP e CEAPS)</p>
       <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Maiores fornecedores do Congresso</h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">As 50 empresas (CNPJ) que mais receberam pagamentos na cota parlamentar, somando valores líquidos com estornos. Pessoas físicas (CPF) não entram no ranking público por privacidade.</p>
+      <p className="mt-3 rounded-lg border border-border bg-secondary p-3 text-sm">Resumo de coletas concluídas, com dados até {data.atualizado_em ? new Date(data.atualizado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "a última versão disponível"}. Coletas interrompidas não entram nos valores. A atualização do resumo pode ocorrer depois da publicação das notas; confira as fontes e datas.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Escolha className="w-44" rotulo="Ano" value={String(f.ano)} onChange={(v) => ir({ ano: Number(v) })} opcoes={[{ v: "0", l: "Todos os anos na base" }, ...data.anos.map((a) => ({ v: String(a), l: String(a) }))]} />
         <Escolha className="w-48" rotulo="Casa" value={f.casa} onChange={(v) => ir({ casa: v })} opcoes={[{ v: "", l: "Câmara e Senado" }, { v: "camara", l: "Só Câmara" }, { v: "senado", l: "Só Senado" }]} />

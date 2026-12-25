@@ -1,0 +1,16 @@
+CREATE MATERIALIZED VIEW public.ranking_fornecedores_resumo AS
+WITH f AS (SELECT d.*,regexp_replace(d.cnpj_cpf,'\D','','g') doc,c.concluido_em FROM public.despesas d JOIN public.coletas c ON c.id=d.coleta_id AND c.status='sucesso')
+SELECT coalesce(ano,0) ano,coalesce(casa,'') casa,doc,min(fornecedor) nome,sum(valor) total,coalesce(-sum(valor) FILTER (WHERE valor<0),0) estornos,count(*) notas,count(DISTINCT casa||':'||parlamentar_id) parlamentares,mode() WITHIN GROUP (ORDER BY categoria) categoria,max(concluido_em) ultima_coleta
+FROM f GROUP BY GROUPING SETS ((ano,casa,doc),(ano,doc),(casa,doc),(doc));
+CREATE INDEX ranking_fornecedores_resumo_filtro_idx ON public.ranking_fornecedores_resumo(ano,casa,total DESC,doc);
+REVOKE ALL ON public.ranking_fornecedores_resumo FROM anon,authenticated;
+GRANT SELECT ON public.ranking_fornecedores_resumo TO service_role;
+CREATE FUNCTION public.atualizar_ranking_fornecedores() RETURNS void LANGUAGE plpgsql SET search_path=public AS $$ BEGIN REFRESH MATERIALIZED VIEW public.ranking_fornecedores_resumo; END $$;
+REVOKE ALL ON FUNCTION public.atualizar_ranking_fornecedores() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.atualizar_ranking_fornecedores() TO service_role;
+CREATE OR REPLACE FUNCTION public.ranking_fornecedores(p_ano integer,p_casa text) RETURNS jsonb LANGUAGE sql STABLE SET search_path=public AS $$
+WITH sel AS MATERIALIZED (SELECT * FROM ranking_fornecedores_resumo WHERE ano=p_ano AND casa=p_casa),g AS (SELECT * FROM sel WHERE length(doc)=14),t AS (SELECT * FROM g ORDER BY total DESC,doc LIMIT 50),cv AS (SELECT DISTINCT casa,ano FROM ranking_fornecedores_resumo WHERE casa<>'' AND ano>0),fs AS (SELECT DISTINCT fonte AS orgao,url,concluido_em AS "coletadoEm" FROM coletas WHERE status='sucesso' AND concluido_em <= (SELECT max(ultima_coleta) FROM sel) AND (fonte LIKE 'Câmara — CEAP %' OR fonte LIKE 'Senado — CEAPS %') AND (p_ano=0 OR fonte LIKE '% '||p_ano) AND (p_casa='' OR (p_casa='camara' AND fonte LIKE 'Câmara%') OR (p_casa='senado' AND fonte LIKE 'Senado%')))
+SELECT jsonb_build_object('itens',coalesce((SELECT jsonb_agg(jsonb_build_object('documento',doc,'nome',nome,'total',total,'estornos',estornos,'notas',notas,'parlamentares',parlamentares,'categoria',categoria) ORDER BY total DESC,doc) FROM t),'[]'::jsonb),'empresas',(SELECT count(*) FROM g),'total_empresas',coalesce((SELECT sum(total) FROM g),0),'total_geral',coalesce((SELECT sum(total) FROM sel),0),'anos',coalesce((SELECT jsonb_agg(ano ORDER BY ano DESC) FROM (SELECT DISTINCT ano FROM cv) a),'[]'::jsonb),'cobertura',coalesce((SELECT jsonb_agg(jsonb_build_object('casa',casa,'ano',ano) ORDER BY casa,ano) FROM cv),'[]'::jsonb),'fontes',coalesce((SELECT jsonb_agg(to_jsonb(fs) ORDER BY "coletadoEm" DESC) FROM fs),'[]'::jsonb),'atualizado_em',(SELECT max(ultima_coleta) FROM sel));
+$$;
+REVOKE ALL ON FUNCTION public.ranking_fornecedores(integer,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ranking_fornecedores(integer,text) TO service_role;

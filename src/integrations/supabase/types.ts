@@ -357,9 +357,28 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      ranking_fornecedores_resumo: {
+        Row: {
+          ano: number | null
+          casa: string | null
+          categoria: string | null
+          doc: string | null
+          estornos: number | null
+          nome: string | null
+          notas: number | null
+          parlamentares: number | null
+          total: number | null
+          ultima_coleta: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      atualizar_ranking_fornecedores: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       dossie_fornecedor: {
         Args: {
           p_ano?: number

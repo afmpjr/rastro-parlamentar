@@ -29,7 +29,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => 
   const h = res.response.headers;
   if (!h.has("x-content-type-options")) h.set("x-content-type-options", "nosniff");
   if (!h.has("referrer-policy")) h.set("referrer-policy", "strict-origin-when-cross-origin");
-  if (!h.has("x-frame-options")) h.set("x-frame-options", "DENY");
+  // Frame policy belongs to the deployment proxy: the Lovable editor embeds its preview.
   return res;
 });
 

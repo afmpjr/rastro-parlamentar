@@ -54,10 +54,10 @@ O agendador chama `POST /api/public/sync` via HTTPS, com Bearer do segredo confi
 - As despesas e emendas são gravadas em áreas de carga isoladas; só a publicação final substitui o conjunto público e registra sucesso, na mesma transação.
 - Este é um evento de domínio síncrono: publicar a coleta completa. Não há fila, broker ou promessa de trabalho depois que uma requisição termina.
 - O `cache-control` do ranking é uma sugestão à hospedagem, não garantia de cache global nem invalidação instantânea. O navegador guarda o resultado por até uma hora.
-- Coletas históricas interrompidas são excluídas do ranking/dossiê. Uma nova coleta completa é necessária para substituir o ano integralmente; o site mostra a data da última fonte concluída.
+- Coletas históricas interrompidas são excluídas do ranking/dossiê. Uma nova coleta completa é necessária para substituir o ano integralmente; o site mostra a data da última fonte concluída. O ranking é pré-calculado em uma visão materializada; após publicar despesas o servidor solicita sua atualização. Se a hospedagem interromper essa operação, o resumo anterior e sua data permanecem visíveis. O dossiê lê as notas publicadas diretamente.
 
 ## Segurança operacional
 
-No proxy de destino, configurar limites de requisições para chamadas de servidor e APIs públicas, limite de corpo, TLS e observabilidade. O app adiciona `nosniff`, `Referrer-Policy` e proteção contra enquadramento; uma CSP completa requer validar scripts, imagens, fontes e a prévia Lovable antes de bloquear origens.
+No proxy de destino, configurar limites de requisições para chamadas de servidor e APIs públicas, limite de corpo, TLS, política de enquadramento e observabilidade. O app adiciona `nosniff` e `Referrer-Policy`; uma CSP completa requer validar scripts, imagens, fontes e a prévia Lovable antes de bloquear origens. A prévia é embutida no editor, por isso o app não usa `X-Frame-Options: DENY` indiscriminadamente.
 
 Uma auditoria de código não é parecer jurídico de LGPD/LAI. O ranking público só lista CNPJ; CPFs são mascarados antes de chegar ao navegador e não têm dossiê consultável. Resultados de afinidade podem revelar opinião política: só são enviados a redes sociais mediante ação do próprio visitante. O cálculo atual envia respostas ao servidor para calcular o resultado, portanto não afirmar que nunca saem do dispositivo.

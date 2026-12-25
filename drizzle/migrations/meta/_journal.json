@@ -99,6 +99,13 @@
       "when": 1798031562367,
       "tag": "0013_publicacao_atomica_de_coletas",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798212535627,
+      "tag": "0014_ranking_precalculado_por_coleta",
+      "breakpoints": true
     }
   ]
 }

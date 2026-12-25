@@ -42,6 +42,11 @@ async function terminar(id: number, status: "sucesso" | "erro", registros: numbe
   const { error } = await db.from("coletas").update({ status, registros, hash_sha256, mensagem: mensagem?.slice(0, 1000) ?? null, concluido_em: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
 }
+async function atualizarRanking(db: Admin) {
+  // A publicação já foi confirmada. Uma falha no resumo não deve reclassificar a coleta como erro.
+  const { error } = await db.rpc("atualizar_ranking_fornecedores").abortSignal(AbortSignal.timeout(60000));
+  if (error) console.error("Resumo de fornecedores não atualizado; a versão anterior e sua data foram preservadas.", error);
+}
 
 export async function sincronizarParlamentares() {
   const uDep = `${CAMARA}/deputados?itens=1000&ordem=ASC&ordenarPor=nome`;
@@ -145,6 +150,7 @@ export async function sincronizarCeap(ano: number) {
     const h = resumo.digest("hex");
     const { error: publicacao } = await db.rpc("publicar_despesas", { p_coleta: coleta, p_casa: "camara", p_ano: ano, p_hash: h });
     if (publicacao) throw publicacao;
+    await atualizarRanking(db);
     return { etapa: `ceap-${ano}`, registros: total, hash: h };
   } catch (e) {
     await terminar(coleta, "erro", total, null, erro(e));
@@ -172,6 +178,7 @@ export async function sincronizarCeaps(ano: number) {
     const h = createHash("sha256").update(bruto).digest("hex");
     const { error: publicacao } = await db.rpc("publicar_despesas", { p_coleta: coleta, p_casa: "senado", p_ano: ano, p_hash: h });
     if (publicacao) throw publicacao;
+    await atualizarRanking(db);
     return { etapa: `ceaps-${ano}`, registros: despesas.length, hash: h };
   } catch (e) {
     await terminar(coleta, "erro", 0, null, erro(e));

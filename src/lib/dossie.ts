@@ -33,7 +33,7 @@ export type ItemRankingFornecedor = {
 };
 export type RankingFornecedores = {
   itens: ItemRankingFornecedor[]; empresas: number; total_empresas: number; total_geral: number;
-  anos: number[]; cobertura: { casa: string; ano: number }[]; fontes: Fonte[];
+  anos: number[]; cobertura: { casa: string; ano: number }[]; fontes: Fonte[]; atualizado_em?: string | null;
 };
 export type Dossie = {
   documento: string; nome: string; total: number; estornos: number; quantidade: number; anos: number[];
